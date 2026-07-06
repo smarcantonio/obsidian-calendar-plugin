@@ -8,6 +8,10 @@ import {
 } from "obsidian-daily-notes-interface";
 import { FileView, ItemView } from "obsidian";
 import type { TFile, WorkspaceLeaf } from "obsidian";
+import {
+  Calendar as CalendarBase,
+  configureGlobalMomentLocale,
+} from "obsidian-calendar-ui";
 import { get } from "svelte/store";
 
 import { TRIGGER_ON_OPEN, VIEW_TYPE_CALENDAR } from "src/constants";
@@ -15,7 +19,6 @@ import { tryToCreateDailyNote } from "src/io/dailyNotes";
 import { tryToCreateWeeklyNote } from "src/io/weeklyNotes";
 
 import type { ISettings } from "src/settings";
-import Calendar from "./ui/Calendar.svelte";
 import { showFileMenu } from "./ui/fileMenu";
 import { activeFile, dailyNotes, weeklyNotes, settings } from "./ui/stores";
 import {
@@ -26,7 +29,13 @@ import {
 } from "./ui/sources";
 
 export default class CalendarView extends ItemView {
-  private calendar: Calendar | null;
+  private calendar:
+    | {
+        $set: (props: Record<string, unknown>) => void;
+        $destroy: () => void;
+      }
+    | null;
+  private heartbeat: ReturnType<typeof setInterval> | null;
   private settings: ISettings;
 
   constructor(leaf: WorkspaceLeaf) {
@@ -67,13 +76,18 @@ export default class CalendarView extends ItemView {
     this.registerEvent((this.app.workspace as any).on("file-open", this.onFileOpen));
 
     this.calendar = null;
+    this.heartbeat = null;
     this.settings = null;
     settings.subscribe((val) => {
       this.settings = val;
 
+      configureGlobalMomentLocale(val.localeOverride, val.weekStart);
+      dailyNotes.reindex();
+      weeklyNotes.reindex();
+
       // Refresh the calendar if settings change.
       if (this.calendar) {
-        this.calendar.tick();
+        this.refreshCalendar();
       }
     });
   }
@@ -91,6 +105,11 @@ export default class CalendarView extends ItemView {
   }
 
   onClose(): Promise<void> {
+    if (this.heartbeat) {
+      clearInterval(this.heartbeat);
+      this.heartbeat = null;
+    }
+
     if (this.calendar) {
       this.calendar.$destroy();
       this.calendar = null;
@@ -112,10 +131,21 @@ export default class CalendarView extends ItemView {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const contentEl = (this as any).contentEl as HTMLElement | undefined;
 
+    configureGlobalMomentLocale(this.settings.localeOverride, this.settings.weekStart);
+    dailyNotes.reindex();
+    weeklyNotes.reindex();
+
+    const getToday = () => window.moment();
+    let today = getToday();
+
     try {
-      this.calendar = new Calendar({
+      this.calendar = new CalendarBase({
         target: contentEl,
         props: {
+          today,
+          localeData: today.localeData(),
+          showWeekNums: this.settings.showWeeklyNote,
+          selectedId: get(activeFile),
           onClickDay: this.onClickDay,
           onClickWeek: this.onClickWeek,
           onHoverDay: this.onHoverDay,
@@ -125,6 +155,27 @@ export default class CalendarView extends ItemView {
           sources,
         },
       });
+
+      this.heartbeat = setInterval(() => {
+        const previousToday = today;
+        today = getToday();
+
+        const shouldKeepCurrentMonthVisible = get(activeFile)
+          ? false
+          : true;
+
+        this.calendar?.$set({
+          today,
+          localeData: today.localeData(),
+          ...(shouldKeepCurrentMonthVisible
+            ? { displayedMonth: today }
+            : {}),
+        });
+
+        if (!previousToday.isSame(today, "day")) {
+          this.updateActiveFile();
+        }
+      }, 1000 * 60);
     } catch (err) {
       console.error("[Calendar] Failed to render calendar view", err);
       if (contentEl) {
@@ -219,7 +270,7 @@ export default class CalendarView extends ItemView {
   private async onFileModified(file: TFile): Promise<void> {
     const date = getDateFromFile(file, "day") || getDateFromFile(file, "week");
     if (date && this.calendar) {
-      this.calendar.tick();
+      this.refreshCalendar();
     }
   }
 
@@ -227,11 +278,11 @@ export default class CalendarView extends ItemView {
     if (this.app.workspace.layoutReady && this.calendar) {
       if (getDateFromFile(file, "day")) {
         dailyNotes.reindex();
-        this.calendar.tick();
+        this.refreshCalendar();
       }
       if (getDateFromFile(file, "week")) {
         weeklyNotes.reindex();
-        this.calendar.tick();
+        this.refreshCalendar();
       }
     }
   }
@@ -252,8 +303,22 @@ export default class CalendarView extends ItemView {
     activeFile.setFile(file);
 
     if (this.calendar) {
-      this.calendar.tick();
+      this.refreshCalendar();
     }
+  }
+
+  private refreshCalendar(): void {
+    if (!this.calendar || !this.settings) {
+      return;
+    }
+
+    const now = window.moment();
+    this.calendar.$set({
+      today: now,
+      localeData: now.localeData(),
+      showWeekNums: this.settings.showWeeklyNote,
+      selectedId: get(activeFile),
+    });
   }
 
   public revealActiveNote(): void {
