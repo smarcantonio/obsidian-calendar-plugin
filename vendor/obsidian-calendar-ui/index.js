@@ -1539,7 +1539,7 @@
     						if (is_function(/*resetDisplayedMonth*/ ctx[1])) /*resetDisplayedMonth*/ ctx[1].apply(this, arguments);
     					}),
     					listen(div0, "click", function () {
-    						if (is_function(/*resetDisplayedMonth*/ ctx[1])) /*resetDisplayedMonth*/ ctx[1].apply(this, arguments);
+							if (is_function(/*onClickToday*/ ctx[7])) /*onClickToday*/ ctx[7].apply(this, arguments);
     					})
     				];
 
@@ -1585,6 +1585,7 @@
     	let { resetDisplayedMonth } = $$props;
     	let { incrementDisplayedMonth } = $$props;
     	let { decrementDisplayedMonth } = $$props;
+		let { onClickToday = resetDisplayedMonth } = $$props;
 
     	// Get the word 'Today' but localized to the current language
     	const todayDisplayStr = today.calendar().split(/\d|\s/)[0];
@@ -1598,6 +1599,7 @@
     		if ("resetDisplayedMonth" in $$props) $$invalidate(1, resetDisplayedMonth = $$props.resetDisplayedMonth);
     		if ("incrementDisplayedMonth" in $$props) $$invalidate(2, incrementDisplayedMonth = $$props.incrementDisplayedMonth);
     		if ("decrementDisplayedMonth" in $$props) $$invalidate(3, decrementDisplayedMonth = $$props.decrementDisplayedMonth);
+			if ("onClickToday" in $$props) $$invalidate(7, onClickToday = $$props.onClickToday);
     	};
 
     	return [
@@ -1607,7 +1609,8 @@
     		decrementDisplayedMonth,
     		todayDisplayStr,
     		isMobile,
-    		today
+			today,
+			onClickToday
     	];
     }
 
@@ -1621,7 +1624,8 @@
     			today: 6,
     			resetDisplayedMonth: 1,
     			incrementDisplayedMonth: 2,
-    			decrementDisplayedMonth: 3
+				decrementDisplayedMonth: 3,
+				onClickToday: 7
     		});
     	}
     }
@@ -2330,7 +2334,8 @@
     				displayedMonth: /*displayedMonth*/ ctx[0],
     				incrementDisplayedMonth: /*incrementDisplayedMonth*/ ctx[11],
     				decrementDisplayedMonth: /*decrementDisplayedMonth*/ ctx[12],
-    				resetDisplayedMonth: /*resetDisplayedMonth*/ ctx[13]
+					resetDisplayedMonth: /*resetDisplayedMonth*/ ctx[13],
+					onClickToday: /*goToToday*/ ctx[18]
     			}
     		});
 
@@ -2575,6 +2580,14 @@
     		$$invalidate(0, displayedMonth = today.clone());
     	}
 
+		function goToToday() {
+			resetDisplayedMonth();
+
+			if (is_function(onClickDay)) {
+				onClickDay(today.clone(), false);
+			}
+		}
+
     	$$self.$$set = $$props => {
     		if ("localeData" in $$props) $$invalidate(17, localeData = $$props.localeData);
     		if ("showWeekNums" in $$props) $$invalidate(1, showWeekNums = $$props.showWeekNums);
@@ -2618,7 +2631,8 @@
     		month,
     		daysOfWeek,
     		isMobile,
-    		localeData
+			localeData,
+			goToToday
     	];
     }
 
