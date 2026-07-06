@@ -29,6 +29,12 @@ export default {
     svelte({
       emitCss: false,
       preprocess: autoPreprocess(),
+      compilerOptions: {
+        runes: false,
+        compatibility: {
+          componentApi: 4,
+        },
+      },
     }),
     typescript({ tsconfig: path.join(dirname, "tsconfig.json") }),
     resolve({
