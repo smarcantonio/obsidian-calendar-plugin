@@ -2381,7 +2381,7 @@ minimist@^1.2.5:
   resolved "https://registry.npmjs.org/minimist/-/minimist-1.2.8.tgz"
   integrity sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==
 
-moment@*, moment@2.30.1:
+moment@*, moment@>=2.29.0, moment@2.30.1:
   version "2.30.1"
   resolved "https://registry.npmjs.org/moment/-/moment-2.30.1.tgz"
   integrity sha512-uEmtNhbDOrWPFS+hdjFCBfy9f2YoyzRpwcl+DqpC6taX21FzsTLQVbMV/W7PzNSX6x/bhC1zA3c2UQ5NzH6how==
@@ -2433,24 +2433,13 @@ npm-run-path@^4.0.1:
   dependencies:
     path-key "^3.0.0"
 
-obsidian-calendar-ui@^0.3.12:
-  version "0.3.12"
-  resolved "https://registry.npmjs.org/obsidian-calendar-ui/-/obsidian-calendar-ui-0.3.12.tgz"
-  integrity sha512-hdoRqCPnukfRgCARgArXaqMQZ+Iai0eY7f0ZsFHHfywpv4gKg3Tx5p47UsLvRO5DD+4knlbrL7Gel57MkfcLTw==
+"obsidian-calendar-ui@file:vendor/obsidian-calendar-ui":
+  version "0.3.12-local.1"
+  resolved "file:vendor/obsidian-calendar-ui"
   dependencies:
-    obsidian-daily-notes-interface "0.8.4"
-    svelte "3.35.0"
     tslib "2.1.0"
 
-obsidian-daily-notes-interface@0.8.4:
-  version "0.8.4"
-  resolved "https://registry.npmjs.org/obsidian-daily-notes-interface/-/obsidian-daily-notes-interface-0.8.4.tgz"
-  integrity sha512-REKQtAuIOKDbvNH/th1C1gWmJWCP5tRn9T/mfZGZt4Zncgko7McXK0aSKFtEInipvgbZJ2nScivvyLdiWluSMw==
-  dependencies:
-    obsidian "github:obsidianmd/obsidian-api#master"
-    tslib "2.1.0"
-
-obsidian-daily-notes-interface@0.9.0:
+obsidian-daily-notes-interface@>=0.9.0, obsidian-daily-notes-interface@0.9.0:
   version "0.9.0"
   resolved "https://registry.npmjs.org/obsidian-daily-notes-interface/-/obsidian-daily-notes-interface-0.9.0.tgz"
   integrity sha512-vzqOLgjTJi+jeT654eRgyEA2PfqeNI23Fe955VwqnRpAjkarr6qcllpC9cs1XBgpjmRm/XRIqXFdLsO+1z1RGg==
@@ -2458,7 +2447,7 @@ obsidian-daily-notes-interface@0.9.0:
     obsidian "github:obsidianmd/obsidian-api#master"
     tslib "2.1.0"
 
-"obsidian@github:obsidianmd/obsidian-api#master", obsidian@obsidianmd/obsidian-api#master:
+obsidian@*, "obsidian@github:obsidianmd/obsidian-api#master", obsidian@obsidianmd/obsidian-api#master:
   version "1.13.1"
   resolved "git+ssh://git@github.com/obsidianmd/obsidian-api.git#28a6b8607927249cb549ab3053f5f36f9287aab8"
   dependencies:
@@ -2913,11 +2902,6 @@ svelte-preprocess@6.0.5:
     locate-character "^3.0.0"
     magic-string "^0.30.11"
     zimmerframe "^1.1.2"
-
-svelte@3.35.0:
-  version "3.35.0"
-  resolved "https://registry.npmjs.org/svelte/-/svelte-3.35.0.tgz"
-  integrity sha512-gknlZkR2sXheu/X+B7dDImwANVvK1R0QGQLd8CNIfxxGPeXBmePnxfzb6fWwTQRsYQG7lYkZXvpXJvxvpsoB7g==
 
 test-exclude@^6.0.0:
   version "6.0.0"
