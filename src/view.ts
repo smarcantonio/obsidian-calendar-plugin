@@ -52,6 +52,8 @@ export default class CalendarView extends ItemView {
 
     this.onHoverDay = this.onHoverDay.bind(this);
     this.onHoverWeek = this.onHoverWeek.bind(this);
+    this.onClickDay = this.onClickDay.bind(this);
+    this.onClickWeek = this.onClickWeek.bind(this);
 
     this.onContextMenuDay = this.onContextMenuDay.bind(this);
     this.onContextMenuWeek = this.onContextMenuWeek.bind(this);
