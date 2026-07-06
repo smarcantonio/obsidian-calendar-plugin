@@ -34,6 +34,7 @@ export async function getDotsForDailyNote(
   const dots = [];
   for (let i = 0; i < numSolidDots; i++) {
     dots.push({
+      className: "word-count",
       color: "default",
       isFilled: true,
     });

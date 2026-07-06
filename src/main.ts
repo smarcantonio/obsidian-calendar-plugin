@@ -6,8 +6,8 @@ import { settings } from "./ui/stores";
 import {
   appHasPeriodicNotesPluginLoaded,
   CalendarSettingsTab,
-  ISettings,
 } from "./settings";
+import type { ISettings } from "./settings";
 import CalendarView from "./view";
 
 declare global {
@@ -85,7 +85,11 @@ export default class CalendarPlugin extends Plugin {
     if (this.app.workspace.getLeavesOfType(VIEW_TYPE_CALENDAR).length) {
       return;
     }
-    this.app.workspace.getRightLeaf(false).setViewState({
+    const leaf = this.app.workspace.getRightLeaf(false);
+    if (!leaf) {
+      return;
+    }
+    leaf.setViewState({
       type: VIEW_TYPE_CALENDAR,
     });
   }

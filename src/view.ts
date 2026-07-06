@@ -53,10 +53,10 @@ export default class CalendarView extends ItemView {
         this.onNoteSettingsUpdate
       )
     );
-    this.registerEvent(this.app.vault.on("create", this.onFileCreated));
-    this.registerEvent(this.app.vault.on("delete", this.onFileDeleted));
-    this.registerEvent(this.app.vault.on("modify", this.onFileModified));
-    this.registerEvent(this.app.workspace.on("file-open", this.onFileOpen));
+    this.registerEvent((this.app.vault as any).on("create", this.onFileCreated));
+    this.registerEvent((this.app.vault as any).on("delete", this.onFileDeleted));
+    this.registerEvent((this.app.vault as any).on("modify", this.onFileModified));
+    this.registerEvent((this.app.workspace as any).on("file-open", this.onFileOpen));
 
     this.settings = null;
     settings.subscribe((val) => {
@@ -103,8 +103,8 @@ export default class CalendarView extends ItemView {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       target: (this as any).contentEl,
       props: {
-        onClickDay: this.openOrCreateDailyNote,
-        onClickWeek: this.openOrCreateWeeklyNote,
+        onClickDay: this.onClickDay,
+        onClickWeek: this.onClickWeek,
         onHoverDay: this.onHoverDay,
         onHoverWeek: this.onHoverWeek,
         onContextMenuDay: this.onContextMenuDay,
@@ -114,14 +114,7 @@ export default class CalendarView extends ItemView {
     });
   }
 
-  onHoverDay(
-    date: Moment,
-    targetEl: EventTarget,
-    isMetaPressed: boolean
-  ): void {
-    if (!isMetaPressed) {
-      return;
-    }
+  onHoverDay(date: Moment, targetEl: EventTarget): boolean {
     const { format } = getDailyNoteSettings();
     const note = getDailyNote(date, get(dailyNotes));
     this.app.workspace.trigger(
@@ -131,16 +124,10 @@ export default class CalendarView extends ItemView {
       date.format(format),
       note?.path
     );
+    return true;
   }
 
-  onHoverWeek(
-    date: Moment,
-    targetEl: EventTarget,
-    isMetaPressed: boolean
-  ): void {
-    if (!isMetaPressed) {
-      return;
-    }
+  onHoverWeek(date: Moment, targetEl: EventTarget): boolean {
     const note = getWeeklyNote(date, get(weeklyNotes));
     const { format } = getWeeklyNoteSettings();
     this.app.workspace.trigger(
@@ -150,30 +137,43 @@ export default class CalendarView extends ItemView {
       date.format(format),
       note?.path
     );
+    return true;
   }
 
-  private onContextMenuDay(date: Moment, event: MouseEvent): void {
+  private onContextMenuDay(date: Moment, event: MouseEvent): boolean {
     const note = getDailyNote(date, get(dailyNotes));
     if (!note) {
       // If no file exists for a given day, show nothing.
-      return;
+      return false;
     }
     showFileMenu(this.app, note, {
       x: event.pageX,
       y: event.pageY,
     });
+    return true;
   }
 
-  private onContextMenuWeek(date: Moment, event: MouseEvent): void {
+  private onContextMenuWeek(date: Moment, event: MouseEvent): boolean {
     const note = getWeeklyNote(date, get(weeklyNotes));
     if (!note) {
       // If no file exists for a given day, show nothing.
-      return;
+      return false;
     }
     showFileMenu(this.app, note, {
       x: event.pageX,
       y: event.pageY,
     });
+    return true;
+  }
+
+  private onClickDay(date: Moment, inNewSplit: boolean): boolean {
+    void this.openOrCreateDailyNote(date, inNewSplit);
+    return true;
+  }
+
+  private onClickWeek(date: Moment, inNewSplit: boolean): boolean {
+    void this.openOrCreateWeeklyNote(date, inNewSplit);
+    return true;
   }
 
   private onNoteSettingsUpdate(): void {

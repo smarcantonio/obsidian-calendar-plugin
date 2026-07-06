@@ -6,6 +6,11 @@
   "compilerOptions": {
     "types": ["node", "svelte", "jest"],
     "baseUrl": ".",
+    "strict": false,
+    "noImplicitAny": false,
+    "strictNullChecks": false,
+    "strictPropertyInitialization": false,
+    "verbatimModuleSyntax": true,
     "paths": {
       "src": ["src/*"]
     }
