@@ -12,7 +12,7 @@
     "lint": "svelte-check && eslint . --ext .ts",
     "build": "npm run lint && rollup -c rollup.config.mjs",
     "test": "jest --passWithNoTests",
-    "test:watch": "yarn test -- --watch"
+    "test:watch": "npm test -- --watch"
   },
   "dependencies": {
     "obsidian": "obsidianmd/obsidian-api#master",
