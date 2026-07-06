@@ -12,7 +12,7 @@
   import type { ISettings } from "src/settings";
   import { activeFile, dailyNotes, settings, weeklyNotes } from "./stores";
 
-  let today: Moment;
+  let today: Moment = window.moment();
 
   $: today = getToday($settings);
 
@@ -40,7 +40,8 @@
   let heartbeat = setInterval(() => {
     tick();
 
-    const isViewingCurrentMonth = displayedMonth.isSame(today, "day");
+    const isViewingCurrentMonth =
+      displayedMonth?.isSame?.(today, "day") ?? false;
     if (isViewingCurrentMonth) {
       // if it's midnight on the last day of the month, this will
       // update the display to show the new month.
