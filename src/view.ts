@@ -53,9 +53,14 @@ export default class CalendarView extends ItemView {
         this.onNoteSettingsUpdate
       )
     );
+    // Obsidian event typings lag these runtime events in current API defs.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     this.registerEvent((this.app.vault as any).on("create", this.onFileCreated));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     this.registerEvent((this.app.vault as any).on("delete", this.onFileDeleted));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     this.registerEvent((this.app.vault as any).on("modify", this.onFileModified));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     this.registerEvent((this.app.workspace as any).on("file-open", this.onFileOpen));
 
     this.settings = null;
