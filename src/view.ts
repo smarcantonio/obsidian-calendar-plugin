@@ -172,7 +172,8 @@ export default class CalendarView extends ItemView {
             : {}),
         });
 
-        if (!previousToday.isSame(today, "day")) {
+        const sameDay = previousToday?.isSame?.(today, "day") ?? false;
+        if (!sameDay) {
           this.updateActiveFile();
         }
       }, 1000 * 60);
