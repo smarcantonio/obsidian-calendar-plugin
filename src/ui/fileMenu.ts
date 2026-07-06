@@ -1,5 +1,5 @@
-import { App, Menu, TFile } from "obsidian";
-import type { Point } from "obsidian";
+import { Menu } from "obsidian";
+import type { App, Point, TFile } from "obsidian";
 
 export function showFileMenu(app: App, file: TFile, position: Point): void {
   const fileMenu = new Menu();

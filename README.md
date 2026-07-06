@@ -68,6 +68,23 @@ If you use "Inspect Element" on the calendar, you will notice that the CSS class
 
 `obsidian-calendar-plugin` currently requires Obsidian v0.9.11 or above to work properly.
 
+## Development Notes
+
+### Local `obsidian-calendar-ui` fork
+
+This repository vendors a local fork at [vendor/obsidian-calendar-ui](vendor/obsidian-calendar-ui) and resolves it via `file:vendor/obsidian-calendar-ui` in [package.json](package.json).
+
+Why:
+- Avoid vulnerable transitive dependencies shipped by the published `obsidian-calendar-ui` package.
+- Keep a reproducible dependency graph with `npm audit` at 0 known vulnerabilities.
+
+How to update the vendored fork:
+1. Review upstream `obsidian-calendar-ui` release notes and source.
+2. Replace `dist/index.js`, `dist/index.mjs`, and `index.d.ts` in [vendor/obsidian-calendar-ui](vendor/obsidian-calendar-ui).
+3. Update [vendor/obsidian-calendar-ui/package.json](vendor/obsidian-calendar-ui/package.json) version metadata.
+4. Run `npm install`, `npm run build`, `npm test`, and `npm audit`.
+5. Commit fork artifact updates and lockfile changes together.
+
 ## Installation
 
 You can install the plugin via the Community Plugins tab within Obsidian. Just search for "Calendar."
