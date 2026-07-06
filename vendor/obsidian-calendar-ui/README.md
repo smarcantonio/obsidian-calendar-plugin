@@ -1,5 +1,13 @@
 # `obsidian-calendar-ui`
 
+## Local Fork Notes
+
+This directory is a local vendored fork used by the calendar plugin.
+
+- Edit source only under `src/` (entry point: `src/index.ts`).
+- Do not hand-edit `index.mjs` or `index.js`; they are generated outputs.
+- Regenerate outputs with `npm run build:vendor-ui` from the repository root (or `npm run build`, which runs it automatically).
+
 The UI package that powers the [Obsidian Calendar plugin](https://github.com/liamcain/obsidian-calendar-plugin).
 
 ## The problem

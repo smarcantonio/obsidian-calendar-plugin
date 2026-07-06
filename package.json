@@ -9,8 +9,9 @@
     "node": ">=22 <26"
   },
   "scripts": {
+    "build:vendor-ui": "rollup -c vendor/obsidian-calendar-ui/rollup.config.js",
     "lint": "svelte-check && eslint . --ext .ts",
-    "build": "npm run lint && rollup -c rollup.config.mjs",
+    "build": "npm run build:vendor-ui && npm run lint && rollup -c rollup.config.mjs",
     "test": "jest --passWithNoTests",
     "test:watch": "npm test -- --watch"
   },

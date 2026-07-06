@@ -1,991 +1,7416 @@
-import 'obsidian';
+import require$$0 from 'obsidian';
 
-function noop() { }
-function assign(tar, src) {
-    // @ts-ignore
-    for (const k in src)
-        tar[k] = src[k];
-    return tar;
+// generated during release, do not modify
+
+const PUBLIC_VERSION = '5';
+
+if (typeof window !== 'undefined') {
+	// @ts-expect-error
+	((window.__svelte ??= {}).v ??= new Set()).add(PUBLIC_VERSION);
 }
-function is_promise(value) {
-    return value && typeof value === 'object' && typeof value.then === 'function';
+
+/** True if experimental.async=true */
+/** True if we're not certain that we only have Svelte 5 code in the compilation */
+let legacy_mode_flag = false;
+/** True if $inspect.trace is used */
+let tracing_mode_flag = false;
+
+function enable_legacy_mode_flag() {
+	legacy_mode_flag = true;
 }
-function run(fn) {
-    return fn();
-}
-function blank_object() {
-    return Object.create(null);
-}
-function run_all(fns) {
-    fns.forEach(run);
-}
+
+enable_legacy_mode_flag();
+
+const EACH_ITEM_REACTIVE = 1;
+const EACH_INDEX_REACTIVE = 1 << 1;
+/** See EachBlock interface metadata.is_controlled for an explanation what this is */
+const EACH_IS_CONTROLLED = 1 << 2;
+const EACH_IS_ANIMATED = 1 << 3;
+const EACH_ITEM_IMMUTABLE = 1 << 4;
+
+const PROPS_IS_IMMUTABLE = 1;
+const PROPS_IS_RUNES = 1 << 1;
+const PROPS_IS_UPDATED = 1 << 2;
+const PROPS_IS_BINDABLE = 1 << 3;
+const PROPS_IS_LAZY_INITIAL = 1 << 4;
+const TEMPLATE_USE_IMPORT_NODE = 1 << 1;
+
+const UNINITIALIZED = Symbol('uninitialized');
+
+const NAMESPACE_HTML = 'http://www.w3.org/1999/xhtml';
+
+const ATTACHMENT_KEY = '@attach';
+
+var DEV = false;
+
+// Store the references to globals in case someone tries to monkey patch these, causing the below
+// to de-opt (this occurs often when using popular extensions).
+var is_array = Array.isArray;
+var index_of = Array.prototype.indexOf;
+var includes = Array.prototype.includes;
+var array_from = Array.from;
+var define_property = Object.defineProperty;
+var get_descriptor = Object.getOwnPropertyDescriptor;
+var get_descriptors = Object.getOwnPropertyDescriptors;
+var object_prototype = Object.prototype;
+var array_prototype = Array.prototype;
+var get_prototype_of = Object.getPrototypeOf;
+
+/**
+ * @param {any} thing
+ * @returns {thing is Function}
+ */
 function is_function(thing) {
-    return typeof thing === 'function';
+	return typeof thing === 'function';
 }
+
+const noop = () => {};
+
+// Adapted from https://github.com/then/is-promise/blob/master/index.js
+// Distributed under MIT License https://github.com/then/is-promise/blob/master/LICENSE
+
+/**
+ * @template [T=any]
+ * @param {any} value
+ * @returns {value is PromiseLike<T>}
+ */
+function is_promise(value) {
+	return typeof value?.then === 'function';
+}
+
+/** @param {Function} fn */
+function run(fn) {
+	return fn();
+}
+
+/** @param {Array<() => void>} arr */
+function run_all(arr) {
+	for (var i = 0; i < arr.length; i++) {
+		arr[i]();
+	}
+}
+
+/**
+ * TODO replace with Promise.withResolvers once supported widely enough
+ * @template [T=void]
+ */
+function deferred() {
+	/** @type {(value: T) => void} */
+	var resolve;
+
+	/** @type {(reason: any) => void} */
+	var reject;
+
+	/** @type {Promise<T>} */
+	var promise = new Promise((res, rej) => {
+		resolve = res;
+		reject = rej;
+	});
+
+	// @ts-expect-error
+	return { promise, resolve, reject };
+}
+
+// General flags
+const DERIVED = 1 << 1;
+const EFFECT = 1 << 2;
+const RENDER_EFFECT = 1 << 3;
+/**
+ * An effect that does not destroy its child effects when it reruns.
+ * Runs as part of render effects, i.e. not eagerly as part of tree traversal or effect flushing.
+ */
+const MANAGED_EFFECT = 1 << 24;
+/**
+ * An effect that does not destroy its child effects when it reruns (like MANAGED_EFFECT).
+ * Runs eagerly as part of tree traversal or effect flushing.
+ */
+const BLOCK_EFFECT = 1 << 4;
+const BRANCH_EFFECT = 1 << 5;
+const ROOT_EFFECT = 1 << 6;
+const BOUNDARY_EFFECT = 1 << 7;
+/**
+ * Indicates that a reaction is connected to an effect root — either it is an effect,
+ * or it is a derived that is depended on by at least one effect. If a derived has
+ * no dependents, we can disconnect it from the graph, allowing it to either be
+ * GC'd or reconnected later if an effect comes to depend on it again
+ */
+const CONNECTED = 1 << 9;
+const CLEAN = 1 << 10;
+const DIRTY = 1 << 11;
+const MAYBE_DIRTY = 1 << 12;
+const INERT = 1 << 13;
+const DESTROYED = 1 << 14;
+/** Set once a reaction has run for the first time */
+const REACTION_RAN = 1 << 15;
+/** Effect is in the process of getting destroyed. Can be observed in child teardown functions */
+const DESTROYING = 1 << 25;
+
+// Flags exclusive to effects
+/**
+ * 'Transparent' effects do not create a transition boundary.
+ * This is on a block effect 99% of the time but may also be on a branch effect if its parent block effect was pruned
+ */
+const EFFECT_TRANSPARENT = 1 << 16;
+const EAGER_EFFECT = 1 << 17;
+const HEAD_EFFECT = 1 << 18;
+const EFFECT_PRESERVED = 1 << 19;
+const USER_EFFECT = 1 << 20;
+const EFFECT_OFFSCREEN = 1 << 25;
+
+// Flags exclusive to deriveds
+/**
+ * Tells that we marked this derived and its reactions as visited during the "mark as (maybe) dirty"-phase.
+ * Will be lifted during execution of the derived and during checking its dirty state (both are necessary
+ * because a derived might be checked but not executed). This is a pure performance optimization flag and
+ * should not be used for any other purpose!
+ */
+const WAS_MARKED = 1 << 16;
+
+// Flags used for async
+const REACTION_IS_UPDATING = 1 << 21;
+const ASYNC = 1 << 22;
+
+const ERROR_VALUE = 1 << 23;
+
+const STATE_SYMBOL = Symbol('$state');
+const LEGACY_PROPS = Symbol('legacy props');
+const LOADING_ATTR_SYMBOL = Symbol('');
+const ATTRIBUTES_CACHE = Symbol('attributes');
+const CLASS_CACHE = Symbol('class');
+const STYLE_CACHE = Symbol('style');
+const TEXT_CACHE = Symbol('text');
+
+/** allow users to ignore aborted signal errors if `reason.name === 'StaleReactionError` */
+const STALE_REACTION = new (class StaleReactionError extends Error {
+	name = 'StaleReactionError';
+	message = 'The reaction that called `getAbortSignal()` was re-run or destroyed';
+})();
+
+const IS_XHTML =
+	// We gotta write it like this because after downleveling the pure comment may end up in the wrong location
+	!!globalThis.document?.contentType &&
+	/* @__PURE__ */ globalThis.document.contentType.includes('xml');
+
+/* This file is generated by scripts/process-messages/index.js. Do not edit! */
+
+
+/**
+ * Cannot use `{@render children(...)}` if the parent component uses `let:` directives. Consider using a named snippet instead
+ * @returns {never}
+ */
+function invalid_default_snippet() {
+	{
+		throw new Error(`https://svelte.dev/e/invalid_default_snippet`);
+	}
+}
+
+/* This file is generated by scripts/process-messages/index.js. Do not edit! */
+
+
+/**
+ * Cannot create a `$derived(...)` with an `await` expression outside of an effect tree
+ * @returns {never}
+ */
+function async_derived_orphan() {
+	{
+		throw new Error(`https://svelte.dev/e/async_derived_orphan`);
+	}
+}
+
+/**
+ * Keyed each block has duplicate key `%value%` at indexes %a% and %b%
+ * @param {string} a
+ * @param {string} b
+ * @param {string | undefined | null} [value]
+ * @returns {never}
+ */
+function each_key_duplicate(a, b, value) {
+	{
+		throw new Error(`https://svelte.dev/e/each_key_duplicate`);
+	}
+}
+
+/**
+ * `%rune%` cannot be used inside an effect cleanup function
+ * @param {string} rune
+ * @returns {never}
+ */
+function effect_in_teardown(rune) {
+	{
+		throw new Error(`https://svelte.dev/e/effect_in_teardown`);
+	}
+}
+
+/**
+ * Effect cannot be created inside a `$derived` value that was not itself created inside an effect
+ * @returns {never}
+ */
+function effect_in_unowned_derived() {
+	{
+		throw new Error(`https://svelte.dev/e/effect_in_unowned_derived`);
+	}
+}
+
+/**
+ * `%rune%` can only be used inside an effect (e.g. during component initialisation)
+ * @param {string} rune
+ * @returns {never}
+ */
+function effect_orphan(rune) {
+	{
+		throw new Error(`https://svelte.dev/e/effect_orphan`);
+	}
+}
+
+/**
+ * Maximum update depth exceeded. This typically indicates that an effect reads and writes the same piece of state
+ * @returns {never}
+ */
+function effect_update_depth_exceeded() {
+	{
+		throw new Error(`https://svelte.dev/e/effect_update_depth_exceeded`);
+	}
+}
+
+/**
+ * Cannot do `bind:%key%={undefined}` when `%key%` has a fallback value
+ * @param {string} key
+ * @returns {never}
+ */
+function props_invalid_value(key) {
+	{
+		throw new Error(`https://svelte.dev/e/props_invalid_value`);
+	}
+}
+
+/**
+ * Property descriptors defined on `$state` objects must contain `value` and always be `enumerable`, `configurable` and `writable`.
+ * @returns {never}
+ */
+function state_descriptors_fixed() {
+	{
+		throw new Error(`https://svelte.dev/e/state_descriptors_fixed`);
+	}
+}
+
+/**
+ * Cannot set prototype of `$state` object
+ * @returns {never}
+ */
+function state_prototype_fixed() {
+	{
+		throw new Error(`https://svelte.dev/e/state_prototype_fixed`);
+	}
+}
+
+/**
+ * Updating state inside `$derived(...)`, `$inspect(...)` or a template expression is forbidden. If the value should not be reactive, declare it without `$state`
+ * @returns {never}
+ */
+function state_unsafe_mutation() {
+	{
+		throw new Error(`https://svelte.dev/e/state_unsafe_mutation`);
+	}
+}
+
+/* This file is generated by scripts/process-messages/index.js. Do not edit! */
+
+
+/**
+ * Reading a derived belonging to a now-destroyed effect may result in stale values
+ */
+function derived_inert() {
+	{
+		console.warn(`https://svelte.dev/e/derived_inert`);
+	}
+}
+
+/**
+ * The `value` property of a `<select multiple>` element should be an array, but it received a non-array value. The selection will be kept as is.
+ */
+function select_multiple_invalid_value() {
+	{
+		console.warn(`https://svelte.dev/e/select_multiple_invalid_value`);
+	}
+}
+
+/** @import { Equals } from '#client' */
+
+/** @type {Equals} */
+function equals(value) {
+	return value === this.v;
+}
+
+/**
+ * @param {unknown} a
+ * @param {unknown} b
+ * @returns {boolean}
+ */
 function safe_not_equal(a, b) {
-    return a != a ? b == b : a !== b || ((a && typeof a === 'object') || typeof a === 'function');
-}
-function not_equal(a, b) {
-    return a != a ? b == b : a !== b;
-}
-function is_empty(obj) {
-    return Object.keys(obj).length === 0;
-}
-function create_slot(definition, ctx, $$scope, fn) {
-    if (definition) {
-        const slot_ctx = get_slot_context(definition, ctx, $$scope, fn);
-        return definition[0](slot_ctx);
-    }
-}
-function get_slot_context(definition, ctx, $$scope, fn) {
-    return definition[1] && fn
-        ? assign($$scope.ctx.slice(), definition[1](fn(ctx)))
-        : $$scope.ctx;
-}
-function get_slot_changes(definition, $$scope, dirty, fn) {
-    if (definition[2] && fn) {
-        const lets = definition[2](fn(dirty));
-        if ($$scope.dirty === undefined) {
-            return lets;
-        }
-        if (typeof lets === 'object') {
-            const merged = [];
-            const len = Math.max($$scope.dirty.length, lets.length);
-            for (let i = 0; i < len; i += 1) {
-                merged[i] = $$scope.dirty[i] | lets[i];
-            }
-            return merged;
-        }
-        return $$scope.dirty | lets;
-    }
-    return $$scope.dirty;
-}
-function update_slot(slot, slot_definition, ctx, $$scope, dirty, get_slot_changes_fn, get_slot_context_fn) {
-    const slot_changes = get_slot_changes(slot_definition, $$scope, dirty, get_slot_changes_fn);
-    if (slot_changes) {
-        const slot_context = get_slot_context(slot_definition, ctx, $$scope, get_slot_context_fn);
-        slot.p(slot_context, slot_changes);
-    }
-}
-function null_to_empty(value) {
-    return value == null ? '' : value;
+	return a != a
+		? b == b
+		: a !== b || (a !== null && typeof a === 'object') || typeof a === 'function';
 }
 
-function append(target, node) {
-    target.appendChild(node);
-}
-function insert(target, node, anchor) {
-    target.insertBefore(node, anchor || null);
-}
-function detach(node) {
-    node.parentNode.removeChild(node);
-}
-function destroy_each(iterations, detaching) {
-    for (let i = 0; i < iterations.length; i += 1) {
-        if (iterations[i])
-            iterations[i].d(detaching);
-    }
-}
-function element(name) {
-    return document.createElement(name);
-}
-function svg_element(name) {
-    return document.createElementNS('http://www.w3.org/2000/svg', name);
-}
-function text(data) {
-    return document.createTextNode(data);
-}
-function space() {
-    return text(' ');
-}
-function empty() {
-    return text('');
-}
-function listen(node, event, handler, options) {
-    node.addEventListener(event, handler, options);
-    return () => node.removeEventListener(event, handler, options);
-}
-function attr(node, attribute, value) {
-    if (value == null)
-        node.removeAttribute(attribute);
-    else if (node.getAttribute(attribute) !== value)
-        node.setAttribute(attribute, value);
-}
-function set_attributes(node, attributes) {
-    // @ts-ignore
-    const descriptors = Object.getOwnPropertyDescriptors(node.__proto__);
-    for (const key in attributes) {
-        if (attributes[key] == null) {
-            node.removeAttribute(key);
-        }
-        else if (key === 'style') {
-            node.style.cssText = attributes[key];
-        }
-        else if (key === '__value') {
-            node.value = node[key] = attributes[key];
-        }
-        else if (descriptors[key] && descriptors[key].set) {
-            node[key] = attributes[key];
-        }
-        else {
-            attr(node, key, attributes[key]);
-        }
-    }
-}
-function children(element) {
-    return Array.from(element.childNodes);
-}
-function set_data(text, data) {
-    data = '' + data;
-    if (text.wholeText !== data)
-        text.data = data;
-}
-function toggle_class(element, name, toggle) {
-    element.classList[toggle ? 'add' : 'remove'](name);
+/** @type {Equals} */
+function safe_equals(value) {
+	return !safe_not_equal(value, this.v);
 }
 
-let current_component;
-function set_current_component(component) {
-    current_component = component;
-}
-function get_current_component() {
-    if (!current_component)
-        throw new Error('Function called outside component initialization');
-    return current_component;
-}
+/** @import { ComponentContext, DevStackEntry, Effect } from '#client' */
 
-const dirty_components = [];
-const binding_callbacks = [];
-const render_callbacks = [];
-const flush_callbacks = [];
-const resolved_promise = Promise.resolve();
-let update_scheduled = false;
-function schedule_update() {
-    if (!update_scheduled) {
-        update_scheduled = true;
-        resolved_promise.then(flush);
-    }
-}
-function add_render_callback(fn) {
-    render_callbacks.push(fn);
-}
-let flushing = false;
-const seen_callbacks = new Set();
-function flush() {
-    if (flushing)
-        return;
-    flushing = true;
-    do {
-        // first, call beforeUpdate functions
-        // and update components
-        for (let i = 0; i < dirty_components.length; i += 1) {
-            const component = dirty_components[i];
-            set_current_component(component);
-            update(component.$$);
-        }
-        set_current_component(null);
-        dirty_components.length = 0;
-        while (binding_callbacks.length)
-            binding_callbacks.pop()();
-        // then, once components are updated, call
-        // afterUpdate functions. This may cause
-        // subsequent updates...
-        for (let i = 0; i < render_callbacks.length; i += 1) {
-            const callback = render_callbacks[i];
-            if (!seen_callbacks.has(callback)) {
-                // ...so guard against infinite loops
-                seen_callbacks.add(callback);
-                callback();
-            }
-        }
-        render_callbacks.length = 0;
-    } while (dirty_components.length);
-    while (flush_callbacks.length) {
-        flush_callbacks.pop()();
-    }
-    update_scheduled = false;
-    flushing = false;
-    seen_callbacks.clear();
-}
-function update($$) {
-    if ($$.fragment !== null) {
-        $$.update();
-        run_all($$.before_update);
-        const dirty = $$.dirty;
-        $$.dirty = [-1];
-        $$.fragment && $$.fragment.p($$.ctx, dirty);
-        $$.after_update.forEach(add_render_callback);
-    }
-}
-const outroing = new Set();
-let outros;
-function group_outros() {
-    outros = {
-        r: 0,
-        c: [],
-        p: outros // parent group
-    };
-}
-function check_outros() {
-    if (!outros.r) {
-        run_all(outros.c);
-    }
-    outros = outros.p;
-}
-function transition_in(block, local) {
-    if (block && block.i) {
-        outroing.delete(block);
-        block.i(local);
-    }
-}
-function transition_out(block, local, detach, callback) {
-    if (block && block.o) {
-        if (outroing.has(block))
-            return;
-        outroing.add(block);
-        outros.c.push(() => {
-            outroing.delete(block);
-            if (callback) {
-                if (detach)
-                    block.d(1);
-                callback();
-            }
-        });
-        block.o(local);
-    }
-}
+/** @type {ComponentContext | null} */
+let component_context = null;
 
-function handle_promise(promise, info) {
-    const token = info.token = {};
-    function update(type, index, key, value) {
-        if (info.token !== token)
-            return;
-        info.resolved = value;
-        let child_ctx = info.ctx;
-        if (key !== undefined) {
-            child_ctx = child_ctx.slice();
-            child_ctx[key] = value;
-        }
-        const block = type && (info.current = type)(child_ctx);
-        let needs_flush = false;
-        if (info.block) {
-            if (info.blocks) {
-                info.blocks.forEach((block, i) => {
-                    if (i !== index && block) {
-                        group_outros();
-                        transition_out(block, 1, 1, () => {
-                            if (info.blocks[i] === block) {
-                                info.blocks[i] = null;
-                            }
-                        });
-                        check_outros();
-                    }
-                });
-            }
-            else {
-                info.block.d(1);
-            }
-            block.c();
-            transition_in(block, 1);
-            block.m(info.mount(), info.anchor);
-            needs_flush = true;
-        }
-        info.block = block;
-        if (info.blocks)
-            info.blocks[index] = block;
-        if (needs_flush) {
-            flush();
-        }
-    }
-    if (is_promise(promise)) {
-        const current_component = get_current_component();
-        promise.then(value => {
-            set_current_component(current_component);
-            update(info.then, 1, info.value, value);
-            set_current_component(null);
-        }, error => {
-            set_current_component(current_component);
-            update(info.catch, 2, info.error, error);
-            set_current_component(null);
-            if (!info.hasCatch) {
-                throw error;
-            }
-        });
-        // if we previously had a then/catch block, destroy it
-        if (info.current !== info.pending) {
-            update(info.pending, 0);
-            return true;
-        }
-    }
-    else {
-        if (info.current !== info.then) {
-            update(info.then, 1, info.value, promise);
-            return true;
-        }
-        info.resolved = promise;
-    }
-}
-function outro_and_destroy_block(block, lookup) {
-    transition_out(block, 1, 1, () => {
-        lookup.delete(block.key);
-    });
-}
-function update_keyed_each(old_blocks, dirty, get_key, dynamic, ctx, list, lookup, node, destroy, create_each_block, next, get_context) {
-    let o = old_blocks.length;
-    let n = list.length;
-    let i = o;
-    const old_indexes = {};
-    while (i--)
-        old_indexes[old_blocks[i].key] = i;
-    const new_blocks = [];
-    const new_lookup = new Map();
-    const deltas = new Map();
-    i = n;
-    while (i--) {
-        const child_ctx = get_context(ctx, list, i);
-        const key = get_key(child_ctx);
-        let block = lookup.get(key);
-        if (!block) {
-            block = create_each_block(key, child_ctx);
-            block.c();
-        }
-        else if (dynamic) {
-            block.p(child_ctx, dirty);
-        }
-        new_lookup.set(key, new_blocks[i] = block);
-        if (key in old_indexes)
-            deltas.set(key, Math.abs(i - old_indexes[key]));
-    }
-    const will_move = new Set();
-    const did_move = new Set();
-    function insert(block) {
-        transition_in(block, 1);
-        block.m(node, next);
-        lookup.set(block.key, block);
-        next = block.first;
-        n--;
-    }
-    while (o && n) {
-        const new_block = new_blocks[n - 1];
-        const old_block = old_blocks[o - 1];
-        const new_key = new_block.key;
-        const old_key = old_block.key;
-        if (new_block === old_block) {
-            // do nothing
-            next = new_block.first;
-            o--;
-            n--;
-        }
-        else if (!new_lookup.has(old_key)) {
-            // remove old block
-            destroy(old_block, lookup);
-            o--;
-        }
-        else if (!lookup.has(new_key) || will_move.has(new_key)) {
-            insert(new_block);
-        }
-        else if (did_move.has(old_key)) {
-            o--;
-        }
-        else if (deltas.get(new_key) > deltas.get(old_key)) {
-            did_move.add(new_key);
-            insert(new_block);
-        }
-        else {
-            will_move.add(old_key);
-            o--;
-        }
-    }
-    while (o--) {
-        const old_block = old_blocks[o];
-        if (!new_lookup.has(old_block.key))
-            destroy(old_block, lookup);
-    }
-    while (n)
-        insert(new_blocks[n - 1]);
-    return new_blocks;
-}
-
-function get_spread_update(levels, updates) {
-    const update = {};
-    const to_null_out = {};
-    const accounted_for = { $$scope: 1 };
-    let i = levels.length;
-    while (i--) {
-        const o = levels[i];
-        const n = updates[i];
-        if (n) {
-            for (const key in o) {
-                if (!(key in n))
-                    to_null_out[key] = 1;
-            }
-            for (const key in n) {
-                if (!accounted_for[key]) {
-                    update[key] = n[key];
-                    accounted_for[key] = 1;
-                }
-            }
-            levels[i] = n;
-        }
-        else {
-            for (const key in o) {
-                accounted_for[key] = 1;
-            }
-        }
-    }
-    for (const key in to_null_out) {
-        if (!(key in update))
-            update[key] = undefined;
-    }
-    return update;
-}
-function get_spread_object(spread_props) {
-    return typeof spread_props === 'object' && spread_props !== null ? spread_props : {};
-}
-function create_component(block) {
-    block && block.c();
-}
-function mount_component(component, target, anchor, customElement) {
-    const { fragment, on_mount, on_destroy, after_update } = component.$$;
-    fragment && fragment.m(target, anchor);
-    if (!customElement) {
-        // onMount happens before the initial afterUpdate
-        add_render_callback(() => {
-            const new_on_destroy = on_mount.map(run).filter(is_function);
-            if (on_destroy) {
-                on_destroy.push(...new_on_destroy);
-            }
-            else {
-                // Edge case - component was destroyed immediately,
-                // most likely as a result of a binding initialising
-                run_all(new_on_destroy);
-            }
-            component.$$.on_mount = [];
-        });
-    }
-    after_update.forEach(add_render_callback);
-}
-function destroy_component(component, detaching) {
-    const $$ = component.$$;
-    if ($$.fragment !== null) {
-        run_all($$.on_destroy);
-        $$.fragment && $$.fragment.d(detaching);
-        // TODO null out other refs, including component.$$ (but need to
-        // preserve final state?)
-        $$.on_destroy = $$.fragment = null;
-        $$.ctx = [];
-    }
-}
-function make_dirty(component, i) {
-    if (component.$$.dirty[0] === -1) {
-        dirty_components.push(component);
-        schedule_update();
-        component.$$.dirty.fill(0);
-    }
-    component.$$.dirty[(i / 31) | 0] |= (1 << (i % 31));
-}
-function init(component, options, instance, create_fragment, not_equal, props, dirty = [-1]) {
-    const parent_component = current_component;
-    set_current_component(component);
-    const $$ = component.$$ = {
-        fragment: null,
-        ctx: null,
-        // state
-        props,
-        update: noop,
-        not_equal,
-        bound: blank_object(),
-        // lifecycle
-        on_mount: [],
-        on_destroy: [],
-        on_disconnect: [],
-        before_update: [],
-        after_update: [],
-        context: new Map(parent_component ? parent_component.$$.context : []),
-        // everything else
-        callbacks: blank_object(),
-        dirty,
-        skip_bound: false
-    };
-    let ready = false;
-    $$.ctx = instance
-        ? instance(component, options.props || {}, (i, ret, ...rest) => {
-            const value = rest.length ? rest[0] : ret;
-            if ($$.ctx && not_equal($$.ctx[i], $$.ctx[i] = value)) {
-                if (!$$.skip_bound && $$.bound[i])
-                    $$.bound[i](value);
-                if (ready)
-                    make_dirty(component, i);
-            }
-            return ret;
-        })
-        : [];
-    $$.update();
-    ready = true;
-    run_all($$.before_update);
-    // `false` as a special case of no DOM component
-    $$.fragment = create_fragment ? create_fragment($$.ctx) : false;
-    if (options.target) {
-        if (options.hydrate) {
-            const nodes = children(options.target);
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            $$.fragment && $$.fragment.l(nodes);
-            nodes.forEach(detach);
-        }
-        else {
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            $$.fragment && $$.fragment.c();
-        }
-        if (options.intro)
-            transition_in(component.$$.fragment);
-        mount_component(component, options.target, options.anchor, options.customElement);
-        flush();
-    }
-    set_current_component(parent_component);
-}
-/**
- * Base class for Svelte components. Used when dev=false.
- */
-class SvelteComponent {
-    $destroy() {
-        destroy_component(this, 1);
-        this.$destroy = noop;
-    }
-    $on(type, callback) {
-        const callbacks = (this.$$.callbacks[type] || (this.$$.callbacks[type] = []));
-        callbacks.push(callback);
-        return () => {
-            const index = callbacks.indexOf(callback);
-            if (index !== -1)
-                callbacks.splice(index, 1);
-        };
-    }
-    $set($$props) {
-        if (this.$$set && !is_empty($$props)) {
-            this.$$.skip_bound = true;
-            this.$$set($$props);
-            this.$$.skip_bound = false;
-        }
-    }
+/** @param {ComponentContext | null} context */
+function set_component_context(context) {
+	component_context = context;
 }
 
 /**
- * dateUID is a way of weekly identifying daily/weekly/monthly notes.
- * They are prefixed with the granularity to avoid ambiguity.
+ * @param {Record<string, unknown>} props
+ * @param {any} runes
+ * @param {Function} [fn]
+ * @returns {void}
  */
-function getDateUID(date, granularity = "day") {
-    const ts = date.clone().startOf(granularity).format();
-    return `${granularity}-${ts}`;
-}
-var getDateUID_1 = getDateUID;
-
-/* src/components/Dot.svelte generated by Svelte v3.35.0 */
-
-function add_css$5() {
-	var style = element("style");
-	style.id = "svelte-1widvzq-style";
-	style.textContent = ".dot.svelte-1widvzq,.hollow.svelte-1widvzq{display:inline-block;height:6px;width:6px;margin:0 1px}.filled.svelte-1widvzq{fill:var(--color-dot)}.active.filled.svelte-1widvzq{fill:var(--text-on-accent)}.hollow.svelte-1widvzq{fill:none;stroke:var(--color-dot)}.active.hollow.svelte-1widvzq{fill:none;stroke:var(--text-on-accent)}";
-	append(document.head, style);
-}
-
-// (14:0) {:else}
-function create_else_block$1(ctx) {
-	let svg;
-	let circle;
-	let svg_class_value;
-
-	return {
-		c() {
-			svg = svg_element("svg");
-			circle = svg_element("circle");
-			attr(circle, "cx", "3");
-			attr(circle, "cy", "3");
-			attr(circle, "r", "2");
-			attr(svg, "class", svg_class_value = "" + (null_to_empty(`hollow ${/*className*/ ctx[0]}`) + " svelte-1widvzq"));
-			attr(svg, "viewBox", "0 0 6 6");
-			attr(svg, "xmlns", "http://www.w3.org/2000/svg");
-			toggle_class(svg, "active", /*isActive*/ ctx[2]);
-		},
-		m(target, anchor) {
-			insert(target, svg, anchor);
-			append(svg, circle);
-		},
-		p(ctx, dirty) {
-			if (dirty & /*className*/ 1 && svg_class_value !== (svg_class_value = "" + (null_to_empty(`hollow ${/*className*/ ctx[0]}`) + " svelte-1widvzq"))) {
-				attr(svg, "class", svg_class_value);
-			}
-
-			if (dirty & /*className, isActive*/ 5) {
-				toggle_class(svg, "active", /*isActive*/ ctx[2]);
-			}
-		},
-		d(detaching) {
-			if (detaching) detach(svg);
-		}
+function push(props, runes = false, fn) {
+	component_context = {
+		p: component_context,
+		i: false,
+		c: null,
+		e: null,
+		s: props,
+		x: null,
+		r: /** @type {Effect} */ (active_effect),
+		l: legacy_mode_flag && !runes ? { s: null, u: null, $: [] } : null
 	};
 }
 
-// (6:0) {#if isFilled}
-function create_if_block$2(ctx) {
-	let svg;
-	let circle;
-	let svg_class_value;
+/**
+ * @template {Record<string, any>} T
+ * @param {T} [component]
+ * @returns {T}
+ */
+function pop(component) {
+	var context = /** @type {ComponentContext} */ (component_context);
+	var effects = context.e;
 
-	return {
-		c() {
-			svg = svg_element("svg");
-			circle = svg_element("circle");
-			attr(circle, "cx", "3");
-			attr(circle, "cy", "3");
-			attr(circle, "r", "2");
-			attr(svg, "class", svg_class_value = "" + (null_to_empty(`dot filled ${/*className*/ ctx[0]}`) + " svelte-1widvzq"));
-			attr(svg, "viewBox", "0 0 6 6");
-			attr(svg, "xmlns", "http://www.w3.org/2000/svg");
-			toggle_class(svg, "active", /*isActive*/ ctx[2]);
-		},
-		m(target, anchor) {
-			insert(target, svg, anchor);
-			append(svg, circle);
-		},
-		p(ctx, dirty) {
-			if (dirty & /*className*/ 1 && svg_class_value !== (svg_class_value = "" + (null_to_empty(`dot filled ${/*className*/ ctx[0]}`) + " svelte-1widvzq"))) {
-				attr(svg, "class", svg_class_value);
-			}
+	if (effects !== null) {
+		context.e = null;
 
-			if (dirty & /*className, isActive*/ 5) {
-				toggle_class(svg, "active", /*isActive*/ ctx[2]);
-			}
-		},
-		d(detaching) {
-			if (detaching) detach(svg);
+		for (var fn of effects) {
+			create_user_effect(fn);
 		}
-	};
-}
-
-function create_fragment$6(ctx) {
-	let if_block_anchor;
-
-	function select_block_type(ctx, dirty) {
-		if (/*isFilled*/ ctx[1]) return create_if_block$2;
-		return create_else_block$1;
 	}
 
-	let current_block_type = select_block_type(ctx);
-	let if_block = current_block_type(ctx);
+	if (component !== undefined) {
+		context.x = component;
+	}
 
-	return {
-		c() {
-			if_block.c();
-			if_block_anchor = empty();
-		},
-		m(target, anchor) {
-			if_block.m(target, anchor);
-			insert(target, if_block_anchor, anchor);
-		},
-		p(ctx, [dirty]) {
-			if (current_block_type === (current_block_type = select_block_type(ctx)) && if_block) {
-				if_block.p(ctx, dirty);
+	context.i = true;
+
+	component_context = context.p;
+
+	return component ?? /** @type {T} */ ({});
+}
+
+/** @returns {boolean} */
+function is_runes() {
+	return !legacy_mode_flag || (component_context !== null && component_context.l === null);
+}
+
+/** @type {Array<() => void>} */
+let micro_tasks = [];
+
+function run_micro_tasks() {
+	var tasks = micro_tasks;
+	micro_tasks = [];
+	run_all(tasks);
+}
+
+/**
+ * @param {() => void} fn
+ */
+function queue_micro_task(fn) {
+	if (micro_tasks.length === 0 && !is_flushing_sync) {
+		var tasks = micro_tasks;
+		queueMicrotask(() => {
+			// If this is false, a flushSync happened in the meantime. Do _not_ run new scheduled microtasks in that case
+			// as the ordering of microtasks would be broken at that point - consider this case:
+			// - queue_micro_task schedules microtask A to flush task X
+			// - synchronously after, flushSync runs, processing task X
+			// - synchronously after, some other microtask B is scheduled, but not through queue_micro_task but for example a Promise.resolve() in user code
+			// - synchronously after, queue_micro_task schedules microtask C to flush task Y
+			// - one tick later, microtask A now resolves, flushing task Y before microtask B, which is incorrect
+			// This if check prevents that race condition (that realistically will only happen in tests)
+			if (tasks === micro_tasks) run_micro_tasks();
+		});
+	}
+
+	micro_tasks.push(fn);
+}
+
+/**
+ * Synchronously run any queued tasks.
+ */
+function flush_tasks() {
+	while (micro_tasks.length > 0) {
+		run_micro_tasks();
+	}
+}
+
+/** @import { Derived, Effect } from '#client' */
+/** @import { Boundary } from './dom/blocks/boundary.js' */
+
+/**
+ * @param {unknown} error
+ */
+function handle_error(error) {
+	var effect = active_effect;
+
+	// for unowned deriveds, don't throw until we read the value
+	if (effect === null) {
+		/** @type {Derived} */ (active_reaction).f |= ERROR_VALUE;
+		return error;
+	}
+
+	// if the error occurred while creating this subtree, we let it
+	// bubble up until it hits a boundary that can handle it, unless
+	// it's an $effect in which case it doesn't run immediately
+	if ((effect.f & REACTION_RAN) === 0 && (effect.f & EFFECT) === 0) {
+
+		throw error;
+	}
+
+	// otherwise we bubble up the effect tree ourselves
+	invoke_error_boundary(error, effect);
+}
+
+/**
+ * @param {unknown} error
+ * @param {Effect | null} effect
+ */
+function invoke_error_boundary(error, effect) {
+	if (effect !== null && (effect.f & DESTROYED) !== 0) {
+		return;
+	}
+
+	while (effect !== null) {
+		if ((effect.f & BOUNDARY_EFFECT) !== 0) {
+			if ((effect.f & REACTION_RAN) === 0) {
+				// we are still creating the boundary effect
+				throw error;
+			}
+
+			try {
+				/** @type {Boundary} */ (effect.b).error(error);
+				return;
+			} catch (e) {
+				error = e;
+			}
+		}
+
+		effect = effect.parent;
+	}
+
+	throw error;
+}
+
+/** @import { Derived, Signal } from '#client' */
+
+const STATUS_MASK = -7169;
+
+/**
+ * @param {Signal} signal
+ * @param {number} status
+ */
+function set_signal_status(signal, status) {
+	signal.f = (signal.f & STATUS_MASK) | status;
+}
+
+/**
+ * Set a derived's status to CLEAN or MAYBE_DIRTY based on its connection state.
+ * @param {Derived} derived
+ */
+function update_derived_status(derived) {
+	// Only mark as MAYBE_DIRTY if disconnected and has dependencies.
+	if ((derived.f & CONNECTED) !== 0 || derived.deps === null) {
+		set_signal_status(derived, CLEAN);
+	} else {
+		set_signal_status(derived, MAYBE_DIRTY);
+	}
+}
+
+/** @import { Derived, Effect, Value } from '#client' */
+
+/**
+ * @param {Value[] | null} deps
+ */
+function clear_marked(deps) {
+	if (deps === null) return;
+
+	for (const dep of deps) {
+		if ((dep.f & DERIVED) === 0 || (dep.f & WAS_MARKED) === 0) {
+			continue;
+		}
+
+		dep.f ^= WAS_MARKED;
+
+		clear_marked(/** @type {Derived} */ (dep).deps);
+	}
+}
+
+/**
+ * @param {Effect} effect
+ * @param {Set<Effect>} dirty_effects
+ * @param {Set<Effect>} maybe_dirty_effects
+ */
+function defer_effect(effect, dirty_effects, maybe_dirty_effects) {
+	if ((effect.f & DIRTY) !== 0) {
+		dirty_effects.add(effect);
+	} else if ((effect.f & MAYBE_DIRTY) !== 0) {
+		maybe_dirty_effects.add(effect);
+	}
+
+	// Since we're not executing these effects now, we need to clear any WAS_MARKED flags
+	// so that other batches can correctly reach these effects during their own traversal
+	clear_marked(effect.deps);
+
+	// mark as clean so they get scheduled if they depend on pending async state
+	set_signal_status(effect, CLEAN);
+}
+
+/** @import { StoreReferencesContainer } from '#client' */
+/** @import { Store } from '#shared' */
+
+/**
+ * Whether or not the prop currently being read is a store binding, as in
+ * `<Child bind:x={$y} />`. If it is, we treat the prop as mutable even in
+ * runes mode, and skip `binding_property_non_reactive` validation
+ */
+let is_store_binding = false;
+
+/**
+ * Returns a tuple that indicates whether `fn()` reads a prop that is a store binding.
+ * Used to prevent `binding_property_non_reactive` validation false positives and
+ * ensure that these props are treated as mutable even in runes mode
+ * @template T
+ * @param {() => T} fn
+ * @returns {[T, boolean]}
+ */
+function capture_store_binding(fn) {
+	var previous_is_store_binding = is_store_binding;
+
+	try {
+		is_store_binding = false;
+		return [fn(), is_store_binding];
+	} finally {
+		is_store_binding = previous_is_store_binding;
+	}
+}
+
+/** @import { Blocker, Effect, Source, Value } from '#client' */
+
+/**
+ * @param {Blocker[]} blockers
+ * @param {Array<() => any>} sync
+ * @param {Array<() => Promise<any>>} async
+ * @param {(values: Value[]) => any} fn
+ */
+function flatten(blockers, sync, async, fn) {
+	const d = is_runes() ? derived : derived_safe_equal;
+
+	// Filter out already-settled blockers - no need to wait for them
+	var pending = blockers.filter((b) => !b.settled);
+
+	var deriveds = sync.map(d);
+
+	if (async.length === 0 && pending.length === 0) {
+		fn(deriveds);
+		return;
+	}
+
+	var parent = /** @type {Effect} */ (active_effect);
+
+	var restore = capture();
+	var blocker_promise =
+		pending.length === 1
+			? pending[0].promise
+			: pending.length > 1
+				? Promise.all(pending.map((b) => b.promise))
+				: null;
+
+	/**
+	 * @param {Source[]} async
+	 */
+	function finish(async) {
+		if ((parent.f & DESTROYED) !== 0) {
+			return;
+		}
+
+		restore();
+
+		try {
+			fn([...deriveds, ...async]);
+		} catch (error) {
+			invoke_error_boundary(error, parent);
+		}
+
+		unset_context();
+	}
+
+	var decrement_pending = increment_pending();
+
+	// Fast path: blockers but no async expressions
+	if (async.length === 0) {
+		/** @type {Promise<any>} */ (blocker_promise).then(() => finish([])).finally(decrement_pending);
+		return;
+	}
+
+	// Full path: has async expressions
+	function run() {
+		Promise.all(async.map((expression) => async_derived(expression)))
+			.then(finish)
+			.catch((error) => invoke_error_boundary(error, parent))
+			.finally(decrement_pending);
+	}
+
+	if (blocker_promise) {
+		blocker_promise.then(() => {
+			restore();
+			run();
+			unset_context();
+		});
+	} else {
+		run();
+	}
+}
+
+/**
+ * Captures the current effect context so that we can restore it after
+ * some asynchronous work has happened (so that e.g. `await a + b`
+ * causes `b` to be registered as a dependency).
+ */
+function capture() {
+	var previous_effect = /** @type {Effect} */ (active_effect);
+	var previous_reaction = active_reaction;
+	var previous_component_context = component_context;
+	var previous_batch = /** @type {Batch} */ (current_batch);
+
+	return function restore(activate_batch = true) {
+		set_active_effect(previous_effect);
+		set_active_reaction(previous_reaction);
+		set_component_context(previous_component_context);
+
+		if (activate_batch && (previous_effect.f & DESTROYED) === 0) {
+			// TODO we only need optional chaining here because `{#await ...}` blocks
+			// are anomalous. Once we retire them we can get rid of it
+			previous_batch?.activate();
+			previous_batch?.apply();
+		}
+	};
+}
+
+function unset_context(deactivate_batch = true) {
+	set_active_effect(null);
+	set_active_reaction(null);
+	set_component_context(null);
+	if (deactivate_batch) current_batch?.deactivate();
+}
+
+/**
+ * @returns {(skip?: boolean) => void}
+ */
+function increment_pending() {
+	var effect = /** @type {Effect} */ (active_effect);
+	var boundary = effect.b; // undefined if called outside the render tree, e.g. a standalone $effect.root
+	var batch = /** @type {Batch} */ (current_batch);
+	var blocking = !!boundary?.is_rendered();
+
+	boundary?.update_pending_count(1, batch);
+	batch.increment(blocking, effect);
+
+	return () => {
+		boundary?.update_pending_count(-1, batch);
+		batch.decrement(blocking, effect);
+	};
+}
+
+/** @import { Derived, Effect, Reaction, Source, Value } from '#client' */
+/** @import { Batch } from './batch.js'; */
+/** @import { Boundary } from '../dom/blocks/boundary.js'; */
+
+/**
+ * @template V
+ * @param {() => V} fn
+ * @returns {Derived<V>}
+ */
+/*#__NO_SIDE_EFFECTS__*/
+function derived(fn) {
+	var flags = DERIVED | DIRTY;
+
+	if (active_effect !== null) {
+		// Since deriveds are evaluated lazily, any effects created inside them are
+		// created too late to ensure that the parent effect is added to the tree
+		active_effect.f |= EFFECT_PRESERVED;
+	}
+
+	/** @type {Derived<V>} */
+	const signal = {
+		ctx: component_context,
+		deps: null,
+		effects: null,
+		equals,
+		f: flags,
+		fn,
+		reactions: null,
+		rv: 0,
+		v: /** @type {V} */ (UNINITIALIZED),
+		wv: 0,
+		parent: active_effect,
+		ac: null
+	};
+
+	return signal;
+}
+
+const OBSOLETE = Symbol('obsolete');
+
+/**
+ * @template V
+ * @param {() => V | Promise<V>} fn
+ * @param {string} [label]
+ * @param {string} [location] If provided, print a warning if the value is not read immediately after update
+ * @returns {Promise<Source<V>>}
+ */
+/*#__NO_SIDE_EFFECTS__*/
+function async_derived(fn, label, location) {
+	let parent = /** @type {Effect | null} */ (active_effect);
+
+	if (parent === null) {
+		async_derived_orphan();
+	}
+
+	var promise = /** @type {Promise<V>} */ (/** @type {unknown} */ (undefined));
+	var signal = source(/** @type {V} */ (UNINITIALIZED));
+
+	// only suspend in async deriveds created on initialisation
+	var should_suspend = !active_reaction;
+
+	/** @type {Set<ReturnType<typeof deferred<V>>>} */
+	var deferreds = new Set();
+
+	async_effect(() => {
+		var effect = /** @type {Effect} */ (active_effect);
+
+		/** @type {ReturnType<typeof deferred<V>>} */
+		var d = deferred();
+		promise = d.promise;
+
+		try {
+			// If this code is changed at some point, make sure to still access the then property
+			// of fn() to read any signals it might access, so that we track them as dependencies.
+			// We call `unset_context` to undo any `save` calls that happen inside `fn()`
+			Promise.resolve(fn())
+				.then(d.resolve, (e) => {
+					// if the promise was rejected by the user, via `getAbortSignal`, then
+					// wait for a subsequent resolution instead of flushing the batch
+					if (e !== STALE_REACTION) d.reject(e);
+				})
+				.finally(unset_context);
+		} catch (error) {
+			d.reject(error);
+			unset_context();
+		}
+
+		var batch = /** @type {Batch} */ (current_batch);
+
+		if (should_suspend) {
+			// we only increment the batch's pending state for updates, not creation, otherwise
+			// we will decrement to zero before the work that depends on this promise (e.g. a
+			// template effect) has initialized, causing the batch to resolve prematurely
+			if ((effect.f & REACTION_RAN) !== 0) {
+				var decrement_pending = increment_pending();
+			}
+
+			if (
+				// boundary can be null if the async derived is inside an $effect.root not connected to the component render tree
+				parent.b?.is_rendered()
+			) {
+				batch.async_deriveds.get(effect)?.reject(OBSOLETE);
 			} else {
-				if_block.d(1);
-				if_block = current_block_type(ctx);
-
-				if (if_block) {
-					if_block.c();
-					if_block.m(if_block_anchor.parentNode, if_block_anchor);
+				// While the boundary is still showing pending, a new run supersedes all older in-flight runs
+				// for this async expression. Cancel eagerly so resolution cannot commit stale values.
+				for (const d of deferreds.values()) {
+					d.reject(OBSOLETE);
 				}
 			}
-		},
-		i: noop,
-		o: noop,
-		d(detaching) {
-			if_block.d(detaching);
-			if (detaching) detach(if_block_anchor);
+
+			deferreds.add(d);
+			batch.async_deriveds.set(effect, d);
 		}
-	};
-}
 
-function instance$6($$self, $$props, $$invalidate) {
-	let { className = "" } = $$props;
-	let { isFilled } = $$props;
-	let { isActive } = $$props;
+		/**
+		 * @param {any} value
+		 * @param {unknown} error
+		 */
+		const handler = (value, error = undefined) => {
 
-	$$self.$$set = $$props => {
-		if ("className" in $$props) $$invalidate(0, className = $$props.className);
-		if ("isFilled" in $$props) $$invalidate(1, isFilled = $$props.isFilled);
-		if ("isActive" in $$props) $$invalidate(2, isActive = $$props.isActive);
-	};
+			decrement_pending?.();
+			deferreds.delete(d);
 
-	return [className, isFilled, isActive];
-}
+			if (error === OBSOLETE) return;
 
-class Dot extends SvelteComponent {
-	constructor(options) {
-		super();
-		if (!document.getElementById("svelte-1widvzq-style")) add_css$5();
-		init(this, options, instance$6, create_fragment$6, safe_not_equal, { className: 0, isFilled: 1, isActive: 2 });
-	}
-}
+			batch.activate();
 
-/* src/components/MetadataResolver.svelte generated by Svelte v3.35.0 */
+			if (error) {
+				signal.f |= ERROR_VALUE;
 
-const get_default_slot_changes_1 = dirty => ({});
-const get_default_slot_context_1 = ctx => ({ metadata: null });
-const get_default_slot_changes = dirty => ({ metadata: dirty & /*metadata*/ 1 });
-const get_default_slot_context = ctx => ({ metadata: /*resolvedMeta*/ ctx[3] });
-
-// (11:0) {:else}
-function create_else_block(ctx) {
-	let current;
-	const default_slot_template = /*#slots*/ ctx[2].default;
-	const default_slot = create_slot(default_slot_template, ctx, /*$$scope*/ ctx[1], get_default_slot_context_1);
-
-	return {
-		c() {
-			if (default_slot) default_slot.c();
-		},
-		m(target, anchor) {
-			if (default_slot) {
-				default_slot.m(target, anchor);
-			}
-
-			current = true;
-		},
-		p(ctx, dirty) {
-			if (default_slot) {
-				if (default_slot.p && dirty & /*$$scope*/ 2) {
-					update_slot(default_slot, default_slot_template, ctx, /*$$scope*/ ctx[1], dirty, get_default_slot_changes_1, get_default_slot_context_1);
-				}
-			}
-		},
-		i(local) {
-			if (current) return;
-			transition_in(default_slot, local);
-			current = true;
-		},
-		o(local) {
-			transition_out(default_slot, local);
-			current = false;
-		},
-		d(detaching) {
-			if (default_slot) default_slot.d(detaching);
-		}
-	};
-}
-
-// (7:0) {#if metadata}
-function create_if_block$1(ctx) {
-	let await_block_anchor;
-	let promise;
-	let current;
-
-	let info = {
-		ctx,
-		current: null,
-		token: null,
-		hasCatch: false,
-		pending: create_pending_block,
-		then: create_then_block,
-		catch: create_catch_block,
-		value: 3,
-		blocks: [,,,]
-	};
-
-	handle_promise(promise = /*metadata*/ ctx[0], info);
-
-	return {
-		c() {
-			await_block_anchor = empty();
-			info.block.c();
-		},
-		m(target, anchor) {
-			insert(target, await_block_anchor, anchor);
-			info.block.m(target, info.anchor = anchor);
-			info.mount = () => await_block_anchor.parentNode;
-			info.anchor = await_block_anchor;
-			current = true;
-		},
-		p(new_ctx, dirty) {
-			ctx = new_ctx;
-			info.ctx = ctx;
-
-			if (dirty & /*metadata*/ 1 && promise !== (promise = /*metadata*/ ctx[0]) && handle_promise(promise, info)) ; else {
-				const child_ctx = ctx.slice();
-				child_ctx[3] = info.resolved;
-				info.block.p(child_ctx, dirty);
-			}
-		},
-		i(local) {
-			if (current) return;
-			transition_in(info.block);
-			current = true;
-		},
-		o(local) {
-			for (let i = 0; i < 3; i += 1) {
-				const block = info.blocks[i];
-				transition_out(block);
-			}
-
-			current = false;
-		},
-		d(detaching) {
-			if (detaching) detach(await_block_anchor);
-			info.block.d(detaching);
-			info.token = null;
-			info = null;
-		}
-	};
-}
-
-// (1:0) <svelte:options immutable />  <script lang="ts">; export let metadata; </script>  {#if metadata}
-function create_catch_block(ctx) {
-	return {
-		c: noop,
-		m: noop,
-		p: noop,
-		i: noop,
-		o: noop,
-		d: noop
-	};
-}
-
-// (8:37)      <slot metadata="{resolvedMeta}
-function create_then_block(ctx) {
-	let current;
-	const default_slot_template = /*#slots*/ ctx[2].default;
-	const default_slot = create_slot(default_slot_template, ctx, /*$$scope*/ ctx[1], get_default_slot_context);
-
-	return {
-		c() {
-			if (default_slot) default_slot.c();
-		},
-		m(target, anchor) {
-			if (default_slot) {
-				default_slot.m(target, anchor);
-			}
-
-			current = true;
-		},
-		p(ctx, dirty) {
-			if (default_slot) {
-				if (default_slot.p && dirty & /*$$scope, metadata*/ 3) {
-					update_slot(default_slot, default_slot_template, ctx, /*$$scope*/ ctx[1], dirty, get_default_slot_changes, get_default_slot_context);
-				}
-			}
-		},
-		i(local) {
-			if (current) return;
-			transition_in(default_slot, local);
-			current = true;
-		},
-		o(local) {
-			transition_out(default_slot, local);
-			current = false;
-		},
-		d(detaching) {
-			if (default_slot) default_slot.d(detaching);
-		}
-	};
-}
-
-// (1:0) <svelte:options immutable />  <script lang="ts">; export let metadata; </script>  {#if metadata}
-function create_pending_block(ctx) {
-	return {
-		c: noop,
-		m: noop,
-		p: noop,
-		i: noop,
-		o: noop,
-		d: noop
-	};
-}
-
-function create_fragment$5(ctx) {
-	let current_block_type_index;
-	let if_block;
-	let if_block_anchor;
-	let current;
-	const if_block_creators = [create_if_block$1, create_else_block];
-	const if_blocks = [];
-
-	function select_block_type(ctx, dirty) {
-		if (/*metadata*/ ctx[0]) return 0;
-		return 1;
-	}
-
-	current_block_type_index = select_block_type(ctx);
-	if_block = if_blocks[current_block_type_index] = if_block_creators[current_block_type_index](ctx);
-
-	return {
-		c() {
-			if_block.c();
-			if_block_anchor = empty();
-		},
-		m(target, anchor) {
-			if_blocks[current_block_type_index].m(target, anchor);
-			insert(target, if_block_anchor, anchor);
-			current = true;
-		},
-		p(ctx, [dirty]) {
-			let previous_block_index = current_block_type_index;
-			current_block_type_index = select_block_type(ctx);
-
-			if (current_block_type_index === previous_block_index) {
-				if_blocks[current_block_type_index].p(ctx, dirty);
+				// @ts-expect-error the error is the wrong type, but we don't care
+				internal_set(signal, error);
 			} else {
-				group_outros();
+				if ((signal.f & ERROR_VALUE) !== 0) {
+					signal.f ^= ERROR_VALUE;
+				}
 
-				transition_out(if_blocks[previous_block_index], 1, 1, () => {
-					if_blocks[previous_block_index] = null;
+				internal_set(signal, value);
+			}
+
+			batch.deactivate();
+		};
+
+		d.promise.then(handler, (e) => handler(null, e || 'unknown'));
+	});
+
+	teardown(() => {
+		for (const d of deferreds) {
+			d.reject(OBSOLETE);
+		}
+	});
+
+	return new Promise((fulfil) => {
+		/** @param {Promise<V>} p */
+		function next(p) {
+			function go() {
+				if (p === promise) {
+					fulfil(signal);
+				} else {
+					// if the effect re-runs before the initial promise
+					// resolves, delay resolution until we have a value
+					next(promise);
+				}
+			}
+
+			p.then(go, go);
+		}
+
+		next(promise);
+	});
+}
+
+/**
+ * @template V
+ * @param {() => V} fn
+ * @returns {Derived<V>}
+ */
+/*#__NO_SIDE_EFFECTS__*/
+function derived_safe_equal(fn) {
+	const signal = derived(fn);
+	signal.equals = safe_equals;
+	return signal;
+}
+
+/**
+ * @param {Derived} derived
+ * @returns {void}
+ */
+function destroy_derived_effects(derived) {
+	var effects = derived.effects;
+
+	if (effects !== null) {
+		derived.effects = null;
+
+		for (var i = 0; i < effects.length; i += 1) {
+			destroy_effect(/** @type {Effect} */ (effects[i]));
+		}
+	}
+}
+
+/**
+ * @template T
+ * @param {Derived} derived
+ * @returns {T}
+ */
+function execute_derived(derived) {
+	var value;
+	var prev_active_effect = active_effect;
+	var parent = derived.parent;
+
+	if (
+		!is_destroying_effect &&
+		parent !== null &&
+		derived.v !== UNINITIALIZED && // if it was never evaluated before, it's guaranteed to fail downstream, so we try to execute instead
+		(parent.f & (DESTROYED | INERT)) !== 0
+	) {
+		derived_inert();
+
+		return derived.v;
+	}
+
+	set_active_effect(parent);
+
+	{
+		try {
+			derived.f &= ~WAS_MARKED;
+			destroy_derived_effects(derived);
+			value = update_reaction(derived);
+		} finally {
+			set_active_effect(prev_active_effect);
+		}
+	}
+
+	return value;
+}
+
+/**
+ * @param {Derived} derived
+ * @returns {void}
+ */
+function update_derived(derived) {
+	var value = execute_derived(derived);
+
+	if (!derived.equals(value)) {
+		derived.wv = increment_write_version();
+
+		// in a fork, we don't update the underlying value, just `batch_values`.
+		// the underlying value will be updated when the fork is committed.
+		// otherwise, the next time we get here after a 'real world' state
+		// change, `derived.equals` may incorrectly return `true`
+		if (!current_batch?.is_fork || derived.deps === null) {
+			if (current_batch !== null) {
+				// We also write to previous_batch because if it exists, it is a sign that we're
+				// currently in the process of flushing effects. These updates to deriveds may belong
+				// to the previous batch, not the new one (which can already exist if an earlier
+				// effect wrote to a source). This can cause bugs when running batch.#commit() later,
+				// but not adding it to current_batch can, too, so we add it to both.
+				// See https://github.com/sveltejs/svelte/pull/18117 for more details.
+				current_batch.capture(derived, value, true);
+				previous_batch?.capture(derived, value, true);
+			} else {
+				derived.v = value;
+			}
+
+			// deriveds without dependencies should never be recomputed
+			if (derived.deps === null) {
+				set_signal_status(derived, CLEAN);
+				return;
+			}
+		}
+	}
+
+	// don't mark derived clean if we're reading it inside a
+	// cleanup function, or it will cache a stale value
+	if (is_destroying_effect) {
+		return;
+	}
+
+	// During time traveling we don't want to reset the status so that
+	// traversal of the graph in the other batches still happens
+	if (batch_values !== null) {
+		// only cache the value if we're in a tracking context, otherwise we won't
+		// clear the cache in `mark_reactions` when dependencies are updated
+		if (effect_tracking() || current_batch?.is_fork) {
+			batch_values.set(derived, value);
+		}
+	} else {
+		update_derived_status(derived);
+	}
+}
+
+/**
+ * @param {Derived} derived
+ */
+function freeze_derived_effects(derived) {
+	if (derived.effects === null) return;
+
+	for (const e of derived.effects) {
+		// if the effect has a teardown function or abort signal, call it
+		if (e.teardown || e.ac) {
+			e.teardown?.();
+			e.ac?.abort(STALE_REACTION);
+
+			// make it a noop so it doesn't get called again if the derived
+			// is unfrozen. we don't set it to `null`, because the existence
+			// of a teardown function is what determines whether the
+			// effect runs again during unfreezing (but not for teardown-only effects)
+			if (e.fn !== null) e.teardown = noop;
+			e.ac = null;
+
+			remove_reactions(e, 0);
+			destroy_effect_children(e);
+		}
+	}
+}
+
+/**
+ * @param {Derived} derived
+ */
+function unfreeze_derived_effects(derived) {
+	if (derived.effects === null) return;
+
+	for (const e of derived.effects) {
+		// if the effect was previously frozen — indicated by the presence
+		// of a teardown function — unfreeze it
+		if (e.teardown && e.fn !== null) {
+			update_effect(e);
+		}
+	}
+}
+
+/** @import { Fork } from 'svelte' */
+/** @import { Derived, Effect, Reaction, Source, Value } from '#client' */
+
+/** @type {Batch | null} */
+let first_batch = null;
+
+/** @type {Batch | null} */
+let last_batch = null;
+
+/** @type {Batch | null} */
+let current_batch = null;
+
+/**
+ * This is needed to avoid overwriting inputs
+ * @type {Batch | null}
+ */
+let previous_batch = null;
+
+/**
+ * When time travelling (i.e. working in one batch, while other batches
+ * still have ongoing work), we ignore the real values of affected
+ * signals in favour of their values within the batch
+ * @type {Map<Value, any> | null}
+ */
+let batch_values = null;
+
+/** @type {Effect | null} */
+let last_scheduled_effect = null;
+
+let is_flushing_sync = false;
+let is_processing = false;
+
+/**
+ * During traversal, this is an array. Newly created effects are (if not immediately
+ * executed) pushed to this array, rather than going through the scheduling
+ * rigamarole that would cause another turn of the flush loop.
+ * @type {Effect[] | null}
+ */
+let collected_effects = null;
+
+/**
+ * An array of effects that are marked during traversal as a result of a `set`
+ * (not `internal_set`) call. These will be added to the next batch and
+ * trigger another `batch.process()`
+ * @type {Effect[] | null}
+ * @deprecated when we get rid of legacy mode and stores, we can get rid of this
+ */
+let legacy_updates = null;
+
+var flush_count = 0;
+
+/** @type {Set<Value>} */
+var source_stacks = new Set();
+
+let uid = 1;
+
+class Batch {
+	id = uid++;
+
+	/** True as soon as `#process` was called */
+	#started = false;
+
+	linked = true;
+
+	/** @type {Batch | null} */
+	#prev = null;
+
+	/** @type {Batch | null} */
+	#next = null;
+
+	/** @type {Map<Effect, ReturnType<typeof deferred<any>>>} */
+	async_deriveds = new Map();
+
+	/**
+	 * The current values of any signals that are updated in this batch.
+	 * Tuple format: [value, is_derived] (note: is_derived is false for deriveds, too, if they were overridden via assignment)
+	 * They keys of this map are identical to `this.#previous`
+	 * @type {Map<Value, [any, boolean]>}
+	 */
+	current = new Map();
+
+	/**
+	 * The values of any signals (sources and deriveds) that are updated in this batch _before_ those updates took place.
+	 * They keys of this map are identical to `this.#current`
+	 * @type {Map<Value, any>}
+	 */
+	previous = new Map();
+
+	/**
+	 * When the batch is committed (and the DOM is updated), we need to remove old branches
+	 * and append new ones by calling the functions added inside (if/each/key/etc) blocks
+	 * @type {Set<(batch: Batch) => void>}
+	 */
+	#commit_callbacks = new Set();
+
+	/**
+	 * If a fork is discarded, we need to destroy any effects that are no longer needed
+	 * @type {Set<(batch: Batch) => void>}
+	 */
+	#discard_callbacks = new Set();
+
+	/**
+	 * The number of async effects that are currently in flight
+	 */
+	#pending = 0;
+
+	/**
+	 * Async effects that are currently in flight, _not_ inside a pending boundary
+	 * @type {Map<Effect, number>}
+	 */
+	#blocking_pending = new Map();
+
+	/**
+	 * A deferred that resolves when the batch is committed, used with `settled()`
+	 * TODO replace with Promise.withResolvers once supported widely enough
+	 * @type {{ promise: Promise<void>, resolve: (value?: any) => void, reject: (reason: unknown) => void } | null}
+	 */
+	#deferred = null;
+
+	/**
+	 * The root effects that need to be flushed
+	 * @type {Effect[]}
+	 */
+	#roots = [];
+
+	/**
+	 * Effects created while this batch was active.
+	 * @type {Effect[]}
+	 */
+	#new_effects = [];
+
+	/**
+	 * Deferred effects (which run after async work has completed) that are DIRTY
+	 * @type {Set<Effect>}
+	 */
+	#dirty_effects = new Set();
+
+	/**
+	 * Deferred effects that are MAYBE_DIRTY
+	 * @type {Set<Effect>}
+	 */
+	#maybe_dirty_effects = new Set();
+
+	/**
+	 * A map of branches that still exist, but will be destroyed when this batch
+	 * is committed — we skip over these during `process`.
+	 * The value contains child effects that were dirty/maybe_dirty before being reset,
+	 * so they can be rescheduled if the branch survives.
+	 * @type {Map<Effect, { d: Effect[], m: Effect[] }>}
+	 */
+	#skipped_branches = new Map();
+
+	/**
+	 * Inverse of #skipped_branches which we need to tell prior batches to unskip them when committing
+	 * @type {Set<Effect>}
+	 */
+	#unskipped_branches = new Set();
+
+	is_fork = false;
+
+	#decrement_queued = false;
+
+	constructor() {
+		// link batch
+		if (last_batch === null) {
+			first_batch = last_batch = this;
+		} else {
+			last_batch.#next = this;
+			this.#prev = last_batch;
+		}
+
+		last_batch = this;
+	}
+
+	#is_deferred() {
+		if (this.is_fork) return true;
+
+		for (const effect of this.#blocking_pending.keys()) {
+			var e = effect;
+			var skipped = false;
+
+			while (e.parent !== null) {
+				if (this.#skipped_branches.has(e)) {
+					skipped = true;
+					break;
+				}
+
+				e = e.parent;
+			}
+
+			if (!skipped) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Add an effect to the #skipped_branches map and reset its children
+	 * @param {Effect} effect
+	 */
+	skip_effect(effect) {
+		if (!this.#skipped_branches.has(effect)) {
+			this.#skipped_branches.set(effect, { d: [], m: [] });
+		}
+		this.#unskipped_branches.delete(effect);
+	}
+
+	/**
+	 * Remove an effect from the #skipped_branches map and reschedule
+	 * any tracked dirty/maybe_dirty child effects
+	 * @param {Effect} effect
+	 * @param {(e: Effect) => void} callback
+	 */
+	unskip_effect(effect, callback = (e) => this.schedule(e)) {
+		var tracked = this.#skipped_branches.get(effect);
+		if (tracked) {
+			this.#skipped_branches.delete(effect);
+
+			for (var e of tracked.d) {
+				set_signal_status(e, DIRTY);
+				callback(e);
+			}
+
+			for (e of tracked.m) {
+				set_signal_status(e, MAYBE_DIRTY);
+				callback(e);
+			}
+		}
+		this.#unskipped_branches.add(effect);
+	}
+
+	#process() {
+		this.#started = true;
+
+		if (flush_count++ > 1000) {
+			this.#unlink();
+			infinite_loop_guard();
+		}
+
+		// We always reschedule previously-deferred effects, not just when
+		// #is_deferred() is true, because traversing the tree could make
+		// an if block that contains the last blocking pending effect falsy,
+		// causing the block to no longer be deferred.
+		for (const e of this.#dirty_effects) {
+			this.#maybe_dirty_effects.delete(e);
+			set_signal_status(e, DIRTY);
+			this.schedule(e);
+		}
+
+		for (const e of this.#maybe_dirty_effects) {
+			set_signal_status(e, MAYBE_DIRTY);
+			this.schedule(e);
+		}
+
+		const roots = this.#roots;
+		this.#roots = [];
+
+		this.apply();
+
+		/** @type {Effect[]} */
+		var effects = (collected_effects = []);
+
+		/** @type {Effect[]} */
+		var render_effects = [];
+
+		/**
+		 * @type {Effect[]}
+		 * @deprecated when we get rid of legacy mode and stores, we can get rid of this
+		 */
+		var updates = (legacy_updates = []);
+
+		for (const root of roots) {
+			try {
+				this.#traverse(root, effects, render_effects);
+			} catch (e) {
+				reset_all(root);
+				// If there's no async work left, this branch is now dead and needs
+				// to be discarded to not become a zombie that is never cleaned up.
+				// See https://github.com/sveltejs/svelte/issues/18221#issuecomment-4497918414
+				// for a (non-minimal) reproduction that demonstrates a case where this is necessary
+				// to not get follow-up false-positives via "batch has scheduled roots" invariant errors.
+				if (!this.#is_deferred()) this.discard();
+				throw e;
+			}
+		}
+
+		// any writes should take effect in a subsequent batch
+		current_batch = null;
+
+		if (updates.length > 0) {
+			var batch = Batch.ensure();
+			for (const e of updates) {
+				batch.schedule(e);
+			}
+		}
+
+		collected_effects = null;
+		legacy_updates = null;
+
+		// if the batch has outstanding pending work, stash effects and bail
+		if (this.#is_deferred()) {
+			this.#defer_effects(render_effects);
+			this.#defer_effects(effects);
+
+			for (const [e, t] of this.#skipped_branches) {
+				reset_branch(e, t);
+			}
+
+			if (updates.length > 0) {
+				/** @type {Batch} */ (/** @type {unknown} */ (current_batch)).#process();
+			}
+
+			return;
+		}
+
+		const earlier_batch = this.#find_earlier_batch();
+
+		if (earlier_batch) {
+			// If this batch collected deferred effects during traversal, they still need
+			// to run after being merged into the earlier batch.
+			this.#defer_effects(render_effects);
+			this.#defer_effects(effects);
+			earlier_batch.#merge(this);
+			return;
+		}
+
+		// clear effects. Those that are still needed will be rescheduled through unskipping the skipped branches.
+		this.#dirty_effects.clear();
+		this.#maybe_dirty_effects.clear();
+
+		// append/remove branches
+		for (const fn of this.#commit_callbacks) fn(this);
+		this.#commit_callbacks.clear();
+
+		previous_batch = this;
+		flush_queued_effects(render_effects);
+		flush_queued_effects(effects);
+		previous_batch = null;
+
+		this.#deferred?.resolve();
+
+		var next_batch = /** @type {Batch | null} */ (/** @type {unknown} */ (current_batch));
+
+		if (this.#pending === 0 && (this.#roots.length === 0 || next_batch !== null)) {
+			this.#unlink();
+		}
+
+		// Edge case: During traversal new branches might create effects that run immediately and set state,
+		// causing an effect and therefore a root to be scheduled again. We need to traverse the current batch
+		// once more in that case - most of the time this will just clean up dirty branches.
+		if (this.#roots.length > 0) {
+			if (next_batch !== null) {
+				const batch = next_batch;
+				batch.#roots.push(...this.#roots.filter((r) => !batch.#roots.includes(r)));
+			} else {
+				next_batch = this;
+			}
+		}
+
+		if (next_batch !== null) {
+			next_batch.#process();
+		}
+	}
+
+	/**
+	 * Traverse the effect tree, executing effects or stashing
+	 * them for later execution as appropriate
+	 * @param {Effect} root
+	 * @param {Effect[]} effects
+	 * @param {Effect[]} render_effects
+	 */
+	#traverse(root, effects, render_effects) {
+		root.f ^= CLEAN;
+
+		var effect = root.first;
+
+		while (effect !== null) {
+			var flags = effect.f;
+			var is_branch = (flags & (BRANCH_EFFECT | ROOT_EFFECT)) !== 0;
+			var is_skippable_branch = is_branch && (flags & CLEAN) !== 0;
+
+			var skip = is_skippable_branch || (flags & INERT) !== 0 || this.#skipped_branches.has(effect);
+
+			if (!skip && effect.fn !== null) {
+				if (is_branch) {
+					effect.f ^= CLEAN;
+				} else if ((flags & EFFECT) !== 0) {
+					effects.push(effect);
+				} else if (is_dirty(effect)) {
+					if ((flags & BLOCK_EFFECT) !== 0) this.#maybe_dirty_effects.add(effect);
+					update_effect(effect);
+				}
+
+				var child = effect.first;
+
+				if (child !== null) {
+					effect = child;
+					continue;
+				}
+			}
+
+			while (effect !== null) {
+				var next = effect.next;
+
+				if (next !== null) {
+					effect = next;
+					break;
+				}
+
+				effect = effect.parent;
+			}
+		}
+	}
+
+	#find_earlier_batch() {
+		var batch = this.#prev;
+
+		while (batch !== null) {
+			if (!batch.is_fork) {
+				// if the batches are connected, break
+				for (const [value, [, is_derived]] of this.current) {
+					if (batch.current.has(value) && !is_derived) {
+						return batch;
+					}
+				}
+			}
+
+			batch = batch.#prev;
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param {Batch} batch
+	 */
+	#merge(batch) {
+		for (const [source, value] of batch.current) {
+			if (!this.previous.has(source) && batch.previous.has(source)) {
+				this.previous.set(source, batch.previous.get(source));
+			}
+
+			this.current.set(source, value);
+		}
+
+		for (const [effect, deferred] of batch.async_deriveds) {
+			const d = this.async_deriveds.get(effect);
+			if (d) deferred.promise.then(d.resolve).catch(d.reject);
+		}
+
+		// Clear them or else those that are still pending might get rejected on discard (after merged-into batch is done).
+		// This can happen when batch Y merged into X and Y has a pending boundary and therefore still-pending async deriveds inside.
+		batch.async_deriveds.clear();
+
+		// Mark is not guaranteed not touch these, so we transfer them
+		this.transfer_effects(batch.#dirty_effects, batch.#maybe_dirty_effects);
+
+		/**
+		 * mark all effects that depend on `batch.current`, except the
+		 * async effects that we just resolved (TODO unless they depend
+		 * on values in this batch that are NOT in the later batch?).
+		 * Through this we also will populate the correct #skipped_branches,
+		 * oncommit callbacks etc, so we don't need to merge them separately.
+		 * @param {Value} value
+		 */
+		const mark = (value) => {
+			var reactions = value.reactions;
+			if (reactions === null) return;
+
+			for (const reaction of reactions) {
+				var flags = reaction.f;
+
+				if ((flags & DERIVED) !== 0) {
+					mark(/** @type {Derived} */ (reaction));
+				} else {
+					var effect = /** @type {Effect} */ (reaction);
+
+					if (flags & (ASYNC | BLOCK_EFFECT) && !this.async_deriveds.has(effect)) {
+						this.#maybe_dirty_effects.delete(effect);
+						set_signal_status(effect, DIRTY);
+						this.schedule(effect);
+					}
+				}
+			}
+		};
+
+		for (const source of this.current.keys()) {
+			mark(source);
+		}
+
+		this.oncommit(() => batch.discard());
+		batch.#unlink();
+
+		current_batch = this;
+		this.#process();
+	}
+
+	/**
+	 * @param {Effect[]} effects
+	 */
+	#defer_effects(effects) {
+		for (var i = 0; i < effects.length; i += 1) {
+			defer_effect(effects[i], this.#dirty_effects, this.#maybe_dirty_effects);
+		}
+	}
+
+	/**
+	 * Associate a change to a given source with the current
+	 * batch, noting its previous and current values
+	 * @param {Value} source
+	 * @param {any} value
+	 * @param {boolean} [is_derived]
+	 */
+	capture(source, value, is_derived = false) {
+		if (source.v !== UNINITIALIZED && !this.previous.has(source)) {
+			this.previous.set(source, source.v);
+		}
+
+		// Don't save errors in `batch_values`, or they won't be thrown in `runtime.js#get`
+		if ((source.f & ERROR_VALUE) === 0) {
+			this.current.set(source, [value, is_derived]);
+			batch_values?.set(source, value);
+		}
+
+		if (!this.is_fork) {
+			source.v = value;
+		}
+	}
+
+	activate() {
+		current_batch = this;
+	}
+
+	deactivate() {
+		current_batch = null;
+		batch_values = null;
+	}
+
+	flush() {
+		try {
+			if (DEV) ;
+
+			is_processing = true;
+			current_batch = this;
+
+			this.#process();
+		} finally {
+			flush_count = 0;
+			last_scheduled_effect = null;
+			collected_effects = null;
+			legacy_updates = null;
+			is_processing = false;
+
+			current_batch = null;
+			batch_values = null;
+
+			old_values.clear();
+		}
+	}
+
+	discard() {
+		for (const fn of this.#discard_callbacks) fn(this);
+		this.#discard_callbacks.clear();
+
+		for (const deferred of this.async_deriveds.values()) {
+			deferred.reject(OBSOLETE);
+		}
+
+		this.#unlink();
+		this.#deferred?.resolve();
+	}
+
+	/**
+	 * @param {Effect} effect
+	 */
+	register_created_effect(effect) {
+		this.#new_effects.push(effect);
+	}
+
+	#commit() {
+		// If there are other pending batches, they now need to be 'rebased' —
+		// in other words, we re-run block/async effects with the newly
+		// committed state, unless the batch in question has a more
+		// recent value for a given source
+		for (let batch = first_batch; batch !== null; batch = batch.#next) {
+			var is_earlier = batch.id < this.id;
+
+			/** @type {Source[]} */
+			var sources = [];
+
+			for (const [source, [value, is_derived]] of this.current) {
+				if (batch.current.has(source)) {
+					var batch_value = /** @type {[any, boolean]} */ (batch.current.get(source))[0]; // faster than destructuring
+
+					if (is_earlier && value !== batch_value) {
+						// bring the value up to date
+						batch.current.set(source, [value, is_derived]);
+					} else {
+						// same value or later batch has more recent value,
+						// no need to re-run these effects
+						continue;
+					}
+				}
+
+				sources.push(source);
+			}
+
+			if (is_earlier) {
+				// TODO do we need to restart these in some cases, instead of
+				// immediately resolving them? Likely not because of how this.apply() works.
+				for (const [effect, deferred] of this.async_deriveds) {
+					const d = batch.async_deriveds.get(effect);
+					if (d) deferred.promise.then(d.resolve).catch(d.reject);
+				}
+			}
+
+			var current = [...batch.current.keys()].filter(
+				(source) => !(/** @type {[any, boolean]} */ (batch.current.get(source))[1])
+			);
+
+			// If not started yet or no sources to update (which is e.g. possible for the very first batch) then bail
+			if (!batch.#started || current.length === 0) continue;
+
+			// Re-run async/block effects that depend on distinct values changed in both batches (ignoring deriveds)
+			var others = current.filter((source) => !this.current.has(source));
+
+			if (others.length === 0) {
+				if (is_earlier) {
+					// this batch is now obsolete and can be discarded
+					batch.discard();
+				}
+			} else if (sources.length > 0) {
+
+				// A batch was unskipped in a later batch -> tell prior batches to unskip it, too
+				if (is_earlier) {
+					for (const unskipped of this.#unskipped_branches) {
+						batch.unskip_effect(unskipped, (e) => {
+							if ((e.f & (BLOCK_EFFECT | ASYNC)) !== 0) {
+								batch.schedule(e);
+							} else {
+								batch.#defer_effects([e]);
+							}
+						});
+					}
+				}
+
+				batch.activate();
+
+				/** @type {Set<Value>} */
+				var marked = new Set();
+
+				/** @type {Map<Reaction, boolean>} */
+				var checked = new Map();
+
+				for (var source of sources) {
+					mark_effects(source, others, marked, checked);
+				}
+
+				checked = new Map();
+				var current_unequal = [...batch.current]
+					.filter(([c, v1]) => {
+						const v2 = this.current.get(c);
+						if (!v2) return true;
+						// Either their values are different or one is a derived but not the other
+						return v2[0] !== v1[0] || v2[1] !== v1[1];
+					})
+					.map(([c]) => c);
+
+				if (current_unequal.length > 0) {
+					for (const effect of this.#new_effects) {
+						if (
+							(effect.f & (DESTROYED | INERT | EAGER_EFFECT)) === 0 &&
+							depends_on(effect, current_unequal, checked)
+						) {
+							if ((effect.f & (ASYNC | BLOCK_EFFECT)) !== 0) {
+								set_signal_status(effect, DIRTY);
+								batch.schedule(effect);
+							} else {
+								batch.#dirty_effects.add(effect);
+							}
+						}
+					}
+				}
+
+				// Only apply and traverse when we know we triggered async work with marking the effects
+				// and know this won't run anyway right afterwards
+				if (batch.#roots.length > 0 && !batch.#decrement_queued) {
+					batch.apply();
+
+					for (var root of batch.#roots) {
+						batch.#traverse(root, [], []);
+					}
+
+					batch.#roots = [];
+				}
+
+				batch.deactivate();
+			}
+		}
+	}
+
+	/**
+	 * @param {boolean} blocking
+	 * @param {Effect} effect
+	 */
+	increment(blocking, effect) {
+		this.#pending += 1;
+
+		if (blocking) {
+			let blocking_pending_count = this.#blocking_pending.get(effect) ?? 0;
+			this.#blocking_pending.set(effect, blocking_pending_count + 1);
+		}
+	}
+
+	/**
+	 * @param {boolean} blocking
+	 * @param {Effect} effect
+	 */
+	decrement(blocking, effect) {
+		this.#pending -= 1;
+
+		if (blocking) {
+			let blocking_pending_count = this.#blocking_pending.get(effect) ?? 0;
+
+			if (blocking_pending_count === 1) {
+				this.#blocking_pending.delete(effect);
+			} else {
+				this.#blocking_pending.set(effect, blocking_pending_count - 1);
+			}
+		}
+
+		if (this.#decrement_queued) return;
+		this.#decrement_queued = true;
+
+		queue_micro_task(() => {
+			this.#decrement_queued = false;
+
+			if (this.linked) {
+				this.flush();
+			}
+		});
+	}
+
+	/**
+	 * @param {Set<Effect>} dirty_effects
+	 * @param {Set<Effect>} maybe_dirty_effects
+	 */
+	transfer_effects(dirty_effects, maybe_dirty_effects) {
+		for (const e of dirty_effects) {
+			this.#dirty_effects.add(e);
+		}
+
+		for (const e of maybe_dirty_effects) {
+			this.#maybe_dirty_effects.add(e);
+		}
+
+		dirty_effects.clear();
+		maybe_dirty_effects.clear();
+	}
+
+	/** @param {(batch: Batch) => void} fn */
+	oncommit(fn) {
+		this.#commit_callbacks.add(fn);
+	}
+
+	/** @param {(batch: Batch) => void} fn */
+	ondiscard(fn) {
+		this.#discard_callbacks.add(fn);
+	}
+
+	settled() {
+		return (this.#deferred ??= deferred()).promise;
+	}
+
+	static ensure() {
+		if (current_batch === null) {
+			const batch = (current_batch = new Batch());
+
+			if (!is_processing && !is_flushing_sync) {
+				queue_micro_task(() => {
+					if (!batch.#started) {
+						batch.flush();
+					}
+				});
+			}
+		}
+
+		return current_batch;
+	}
+
+	apply() {
+		{
+			batch_values = null;
+			return;
+		}
+	}
+
+	/**
+	 *
+	 * @param {Effect} effect
+	 */
+	schedule(effect) {
+		last_scheduled_effect = effect;
+
+		// defer render effects inside a pending boundary
+		// TODO the `REACTION_RAN` check is only necessary because of legacy `$:` effects AFAICT — we can remove later
+		if (
+			effect.b?.is_pending &&
+			(effect.f & (EFFECT | RENDER_EFFECT | MANAGED_EFFECT)) !== 0 &&
+			(effect.f & REACTION_RAN) === 0
+		) {
+			effect.b.defer_effect(effect);
+			return;
+		}
+
+		var e = effect;
+
+		while (e.parent !== null) {
+			e = e.parent;
+			var flags = e.f;
+
+			// if the effect is being scheduled because a parent (each/await/etc) block
+			// updated an internal source, or because a branch is being unskipped,
+			// bail out or we'll cause a second flush
+			if (collected_effects !== null && e === active_effect) {
+
+				// in sync mode, render effects run during traversal. in an extreme edge case
+				// — namely that we're setting a value inside a derived read during traversal —
+				// they can be made dirty after they have already been visited, in which
+				// case we shouldn't bail out. we also shouldn't bail out if we're
+				// updating a store inside a `$:`, since this might invalidate
+				// effects that were already visited
+				if (
+					(active_reaction === null || (active_reaction.f & DERIVED) === 0) &&
+					true
+				) {
+					return;
+				}
+			}
+
+			if ((flags & (ROOT_EFFECT | BRANCH_EFFECT)) !== 0) {
+				if ((flags & CLEAN) === 0) {
+					// branch is already dirty, bail
+					return;
+				}
+
+				e.f ^= CLEAN;
+			}
+		}
+
+		this.#roots.push(e);
+	}
+
+	#unlink() {
+		// #merge calls #unlink, discard later on does it again - prevent
+		// running it multiple times to not corrupt the linked list
+		if (!this.linked) return;
+
+		var prev = this.#prev;
+		var next = this.#next;
+
+		if (prev === null) {
+			first_batch = next;
+		} else {
+			prev.#next = next;
+		}
+
+		if (next === null) {
+			last_batch = prev;
+		} else {
+			next.#prev = prev;
+		}
+
+		this.linked = false;
+	}
+}
+
+// TODO Svelte@6 think about removing the callback argument.
+/**
+ * Synchronously flush any pending updates.
+ * Returns void if no callback is provided, otherwise returns the result of calling the callback.
+ * @template [T=void]
+ * @param {(() => T) | undefined} [fn]
+ * @returns {T}
+ */
+function flushSync(fn) {
+	var was_flushing_sync = is_flushing_sync;
+	is_flushing_sync = true;
+
+	try {
+		var result;
+
+		if (fn) ;
+
+		while (true) {
+			flush_tasks();
+
+			if (current_batch === null) {
+				return /** @type {T} */ (result);
+			}
+
+			current_batch.flush();
+		}
+	} finally {
+		is_flushing_sync = was_flushing_sync;
+	}
+}
+
+function infinite_loop_guard() {
+
+	try {
+		effect_update_depth_exceeded();
+	} catch (error) {
+
+		// Best effort: invoke the boundary nearest the most recent
+		// effect and hope that it's relevant to the infinite loop
+		invoke_error_boundary(error, last_scheduled_effect);
+	}
+}
+
+/** @type {Set<Effect> | null} */
+let eager_block_effects = null;
+
+/**
+ * @param {Array<Effect>} effects
+ * @returns {void}
+ */
+function flush_queued_effects(effects) {
+	var length = effects.length;
+	if (length === 0) return;
+
+	var i = 0;
+
+	while (i < length) {
+		var effect = effects[i++];
+
+		if ((effect.f & (DESTROYED | INERT)) === 0 && is_dirty(effect)) {
+			eager_block_effects = new Set();
+
+			update_effect(effect);
+
+			// Effects with no dependencies or teardown do not get added to the effect tree.
+			// Deferred effects (e.g. `$effect(...)`) _are_ added to the tree because we
+			// don't know if we need to keep them until they are executed. Doing the check
+			// here (rather than in `update_effect`) allows us to skip the work for
+			// immediate effects.
+			if (
+				effect.deps === null &&
+				effect.first === null &&
+				effect.nodes === null &&
+				effect.teardown === null &&
+				effect.ac === null
+			) {
+				// remove this effect from the graph
+				unlink_effect(effect);
+			}
+
+			// If update_effect() has a flushSync() in it, we may have flushed another flush_queued_effects(),
+			// which already handled this logic and did set eager_block_effects to null.
+			if (eager_block_effects?.size > 0) {
+				old_values.clear();
+
+				for (const e of eager_block_effects) {
+					// Skip eager effects that have already been unmounted
+					if ((e.f & (DESTROYED | INERT)) !== 0) continue;
+
+					// Run effects in order from ancestor to descendant, else we could run into nullpointers
+					/** @type {Effect[]} */
+					const ordered_effects = [e];
+					let ancestor = e.parent;
+					while (ancestor !== null) {
+						if (eager_block_effects.has(ancestor)) {
+							eager_block_effects.delete(ancestor);
+							ordered_effects.push(ancestor);
+						}
+						ancestor = ancestor.parent;
+					}
+
+					for (let j = ordered_effects.length - 1; j >= 0; j--) {
+						const e = ordered_effects[j];
+						// Skip eager effects that have already been unmounted
+						if ((e.f & (DESTROYED | INERT)) !== 0) continue;
+						update_effect(e);
+					}
+				}
+
+				eager_block_effects.clear();
+			}
+		}
+	}
+
+	eager_block_effects = null;
+}
+
+/**
+ * This is similar to `mark_reactions`, but it only marks async/block effects
+ * depending on `value` and at least one of the other `sources`, so that
+ * these effects can re-run after another batch has been committed
+ * @param {Value} value
+ * @param {Source[]} sources
+ * @param {Set<Value>} marked
+ * @param {Map<Reaction, boolean>} checked
+ */
+function mark_effects(value, sources, marked, checked) {
+	if (marked.has(value)) return;
+	marked.add(value);
+
+	if (value.reactions !== null) {
+		for (const reaction of value.reactions) {
+			const flags = reaction.f;
+
+			if ((flags & DERIVED) !== 0) {
+				mark_effects(/** @type {Derived} */ (reaction), sources, marked, checked);
+			} else if (
+				(flags & (ASYNC | BLOCK_EFFECT)) !== 0 &&
+				(flags & DIRTY) === 0 &&
+				depends_on(reaction, sources, checked)
+			) {
+				set_signal_status(reaction, DIRTY);
+				schedule_effect(/** @type {Effect} */ (reaction));
+			}
+		}
+	}
+}
+
+/**
+ * @param {Reaction} reaction
+ * @param {Source[]} sources
+ * @param {Map<Reaction, boolean>} checked
+ */
+function depends_on(reaction, sources, checked) {
+	const depends = checked.get(reaction);
+	if (depends !== undefined) return depends;
+
+	if (reaction.deps !== null) {
+		for (const dep of reaction.deps) {
+			if (includes.call(sources, dep)) {
+				return true;
+			}
+
+			if ((dep.f & DERIVED) !== 0 && depends_on(/** @type {Derived} */ (dep), sources, checked)) {
+				checked.set(/** @type {Derived} */ (dep), true);
+				return true;
+			}
+		}
+	}
+
+	checked.set(reaction, false);
+
+	return false;
+}
+
+/**
+ * @param {Effect} effect
+ * @returns {void}
+ */
+function schedule_effect(effect) {
+	/** @type {Batch} */ (current_batch).schedule(effect);
+}
+
+/**
+ * Mark all the effects inside a skipped branch CLEAN, so that
+ * they can be correctly rescheduled later. Tracks dirty and maybe_dirty
+ * effects so they can be rescheduled if the branch survives.
+ * @param {Effect} effect
+ * @param {{ d: Effect[], m: Effect[] }} tracked
+ */
+function reset_branch(effect, tracked) {
+	// clean branch = nothing dirty inside, no need to traverse further
+	if ((effect.f & BRANCH_EFFECT) !== 0 && (effect.f & CLEAN) !== 0) {
+		return;
+	}
+
+	if ((effect.f & DIRTY) !== 0) {
+		tracked.d.push(effect);
+	} else if ((effect.f & MAYBE_DIRTY) !== 0) {
+		tracked.m.push(effect);
+	}
+
+	set_signal_status(effect, CLEAN);
+
+	var e = effect.first;
+	while (e !== null) {
+		reset_branch(e, tracked);
+		e = e.next;
+	}
+}
+
+/**
+ * Mark an entire effect tree clean following an error
+ * @param {Effect} effect
+ */
+function reset_all(effect) {
+	set_signal_status(effect, CLEAN);
+
+	var e = effect.first;
+	while (e !== null) {
+		reset_all(e);
+		e = e.next;
+	}
+}
+
+/** @import { Derived, Effect, Source, Value } from '#client' */
+
+/** @type {Set<Effect>} */
+let eager_effects = new Set();
+
+/** @type {Map<Source, any>} */
+const old_values = new Map();
+
+let eager_effects_deferred = false;
+
+/**
+ * @template V
+ * @param {V} v
+ * @param {Error | null} [stack]
+ * @returns {Source<V>}
+ */
+// TODO rename this to `state` throughout the codebase
+function source(v, stack) {
+	/** @type {Value} */
+	var signal = {
+		f: 0, // TODO ideally we could skip this altogether, but it causes type errors
+		v,
+		reactions: null,
+		equals,
+		rv: 0,
+		wv: 0
+	};
+
+	return signal;
+}
+
+/**
+ * @template V
+ * @param {V} v
+ * @param {Error | null} [stack]
+ */
+/*#__NO_SIDE_EFFECTS__*/
+function state(v, stack) {
+	const s = source(v);
+
+	push_reaction_value(s);
+
+	return s;
+}
+
+/**
+ * @template V
+ * @param {V} initial_value
+ * @param {boolean} [immutable]
+ * @returns {Source<V>}
+ */
+/*#__NO_SIDE_EFFECTS__*/
+function mutable_source(initial_value, immutable = false, trackable = true) {
+	const s = source(initial_value);
+	if (!immutable) {
+		s.equals = safe_equals;
+	}
+
+	// bind the signal to the component context, in case we need to
+	// track updates to trigger beforeUpdate/afterUpdate callbacks
+	if (legacy_mode_flag && trackable && component_context !== null && component_context.l !== null) {
+		(component_context.l.s ??= []).push(s);
+	}
+
+	return s;
+}
+
+/**
+ * @template V
+ * @param {Source<V>} source
+ * @param {V} value
+ * @param {boolean} [should_proxy]
+ * @returns {V}
+ */
+function set(source, value, should_proxy = false) {
+	if (
+		active_reaction !== null &&
+		// since we are untracking the function inside `$inspect.with` we need to add this check
+		// to ensure we error if state is set inside an inspect effect
+		(!untracking || (active_reaction.f & EAGER_EFFECT) !== 0) &&
+		is_runes() &&
+		(active_reaction.f & (DERIVED | BLOCK_EFFECT | ASYNC | EAGER_EFFECT)) !== 0 &&
+		(current_sources === null || !current_sources.has(source))
+	) {
+		state_unsafe_mutation();
+	}
+
+	let new_value = should_proxy ? proxy(value) : value;
+
+	return internal_set(source, new_value, legacy_updates);
+}
+
+/**
+ * @template V
+ * @param {Source<V>} source
+ * @param {V} value
+ * @param {Effect[] | null} [updated_during_traversal]
+ * @returns {V}
+ */
+function internal_set(source, value, updated_during_traversal = null) {
+	if (!source.equals(value)) {
+		old_values.set(source, is_destroying_effect ? value : source.v);
+
+		var batch = Batch.ensure();
+		batch.capture(source, value);
+
+		if ((source.f & DERIVED) !== 0) {
+			const derived = /** @type {Derived} */ (source);
+
+			// if we are assigning to a dirty derived we set it to clean/maybe dirty but we also eagerly execute it to track the dependencies
+			if ((source.f & DIRTY) !== 0) {
+				execute_derived(derived);
+			}
+
+			// During time traveling we don't want to reset the status so that
+			// traversal of the graph in the other batches still happens
+			if (batch_values === null) {
+				update_derived_status(derived);
+			}
+		}
+
+		source.wv = increment_write_version();
+
+		// For debugging, in case you want to know which reactions are being scheduled:
+		// log_reactions(source);
+		mark_reactions(source, DIRTY, updated_during_traversal);
+
+		// It's possible that the current reaction might not have up-to-date dependencies
+		// whilst it's actively running. So in the case of ensuring it registers the reaction
+		// properly for itself, we need to ensure the current effect actually gets
+		// scheduled. i.e: `$effect(() => x++)`
+		if (
+			is_runes() &&
+			active_effect !== null &&
+			(active_effect.f & CLEAN) !== 0 &&
+			(active_effect.f & (BRANCH_EFFECT | ROOT_EFFECT)) === 0
+		) {
+			if (untracked_writes === null) {
+				set_untracked_writes([source]);
+			} else {
+				untracked_writes.push(source);
+			}
+		}
+
+		if (!batch.is_fork && eager_effects.size > 0 && !eager_effects_deferred) {
+			flush_eager_effects();
+		}
+	}
+
+	return value;
+}
+
+function flush_eager_effects() {
+	eager_effects_deferred = false;
+
+	for (const effect of eager_effects) {
+		// Mark clean inspect-effects as maybe dirty and then check their dirtiness
+		// instead of just updating the effects - this way we avoid overfiring.
+		if ((effect.f & CLEAN) !== 0) {
+			set_signal_status(effect, MAYBE_DIRTY);
+		}
+
+		let dirty;
+
+		try {
+			dirty = is_dirty(effect);
+		} catch {
+			// Dirty-checking can evaluate derived dependencies and throw in cases where
+			// parent effects are about to destroy this eager effect. Run the effect so
+			// its own error handling can deal with transient failures.
+			dirty = true;
+		}
+
+		if (dirty) {
+			update_effect(effect);
+		}
+	}
+
+	eager_effects.clear();
+}
+
+/**
+ * Silently (without using `get`) increment a source
+ * @param {Source<number>} source
+ */
+function increment(source) {
+	set(source, source.v + 1);
+}
+
+/**
+ * @param {Value} signal
+ * @param {number} status should be DIRTY or MAYBE_DIRTY
+ * @param {Effect[] | null} updated_during_traversal
+ * @returns {void}
+ */
+function mark_reactions(signal, status, updated_during_traversal) {
+	var reactions = signal.reactions;
+	if (reactions === null) return;
+
+	var runes = is_runes();
+	var length = reactions.length;
+
+	for (var i = 0; i < length; i++) {
+		var reaction = reactions[i];
+		var flags = reaction.f;
+
+		// In legacy mode, skip the current effect to prevent infinite loops
+		if (!runes && reaction === active_effect) continue;
+
+		var not_dirty = (flags & DIRTY) === 0;
+
+		// don't set a DIRTY reaction to MAYBE_DIRTY
+		if (not_dirty) {
+			set_signal_status(reaction, status);
+		}
+
+		if ((flags & EAGER_EFFECT) !== 0) {
+			// Eager effects need to run immediately:
+			// - for $inspect so that the stack trace makes sense
+			// - for $state.eager because they might be without an effect parent
+			eager_effects.add(/** @type {Effect} */ (reaction));
+		} else if ((flags & DERIVED) !== 0) {
+			var derived = /** @type {Derived} */ (reaction);
+
+			batch_values?.delete(derived);
+
+			if ((flags & WAS_MARKED) === 0) {
+				// Only connected deriveds being executed outside the update cycle can be reliably unmarked right away
+				if (
+					flags & CONNECTED &&
+					(active_effect === null || (active_effect.f & REACTION_IS_UPDATING) === 0)
+				) {
+					reaction.f |= WAS_MARKED;
+				}
+
+				mark_reactions(derived, MAYBE_DIRTY, updated_during_traversal);
+			}
+		} else if (not_dirty) {
+			var effect = /** @type {Effect} */ (reaction);
+
+			if ((flags & BLOCK_EFFECT) !== 0 && eager_block_effects !== null) {
+				eager_block_effects.add(effect);
+			}
+
+			if (updated_during_traversal !== null) {
+				updated_during_traversal.push(effect);
+			} else {
+				schedule_effect(effect);
+			}
+		}
+	}
+}
+
+/** @import { Source } from '#client' */
+
+/**
+ * @template T
+ * @param {T} value
+ * @returns {T}
+ */
+function proxy(value) {
+	// if non-proxyable, or is already a proxy, return `value`
+	if (typeof value !== 'object' || value === null || STATE_SYMBOL in value) {
+		return value;
+	}
+
+	const prototype = get_prototype_of(value);
+
+	if (prototype !== object_prototype && prototype !== array_prototype) {
+		return value;
+	}
+
+	/** @type {Map<any, Source<any>>} */
+	var sources = new Map();
+	var is_proxied_array = is_array(value);
+	var version = state(0);
+	var parent_version = update_version;
+
+	/**
+	 * Executes the proxy in the context of the reaction it was originally created in, if any
+	 * @template T
+	 * @param {() => T} fn
+	 */
+	var with_parent = (fn) => {
+		if (update_version === parent_version) {
+			return fn();
+		}
+
+		// child source is being created after the initial proxy —
+		// prevent it from being associated with the current reaction
+		var reaction = active_reaction;
+		var version = update_version;
+
+		set_active_reaction(null);
+		set_update_version(parent_version);
+
+		var result = fn();
+
+		set_active_reaction(reaction);
+		set_update_version(version);
+
+		return result;
+	};
+
+	if (is_proxied_array) {
+		// We need to create the length source eagerly to ensure that
+		// mutations to the array are properly synced with our proxy
+		sources.set('length', state(/** @type {any[]} */ (value).length));
+	}
+
+	return new Proxy(/** @type {any} */ (value), {
+		defineProperty(_, prop, descriptor) {
+			if (
+				!('value' in descriptor) ||
+				descriptor.configurable === false ||
+				descriptor.enumerable === false ||
+				descriptor.writable === false
+			) {
+				// we disallow non-basic descriptors, because unless they are applied to the
+				// target object — which we avoid, so that state can be forked — we will run
+				// afoul of the various invariants
+				// https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy/Proxy/getOwnPropertyDescriptor#invariants
+				state_descriptors_fixed();
+			}
+			var s = sources.get(prop);
+			if (s === undefined) {
+				with_parent(() => {
+					var s = state(descriptor.value);
+					sources.set(prop, s);
+					return s;
+				});
+			} else {
+				set(s, descriptor.value, true);
+			}
+
+			return true;
+		},
+
+		deleteProperty(target, prop) {
+			var s = sources.get(prop);
+
+			if (s === undefined) {
+				if (prop in target) {
+					const s = with_parent(() => state(UNINITIALIZED));
+					sources.set(prop, s);
+					increment(version);
+				}
+			} else {
+				set(s, UNINITIALIZED);
+				increment(version);
+			}
+
+			return true;
+		},
+
+		get(target, prop, receiver) {
+			if (prop === STATE_SYMBOL) {
+				return value;
+			}
+
+			var s = sources.get(prop);
+			var exists = prop in target;
+
+			// create a source, but only if it's an own property and not a prototype property
+			if (s === undefined && (!exists || get_descriptor(target, prop)?.writable)) {
+				s = with_parent(() => {
+					var p = proxy(exists ? target[prop] : UNINITIALIZED);
+					var s = state(p);
+
+					return s;
 				});
 
-				check_outros();
-				if_block = if_blocks[current_block_type_index];
+				sources.set(prop, s);
+			}
 
-				if (!if_block) {
-					if_block = if_blocks[current_block_type_index] = if_block_creators[current_block_type_index](ctx);
-					if_block.c();
-				} else {
-					if_block.p(ctx, dirty);
+			if (s !== undefined) {
+				var v = get(s);
+				return v === UNINITIALIZED ? undefined : v;
+			}
+
+			return Reflect.get(target, prop, receiver);
+		},
+
+		getOwnPropertyDescriptor(target, prop) {
+			var descriptor = Reflect.getOwnPropertyDescriptor(target, prop);
+
+			if (descriptor && 'value' in descriptor) {
+				var s = sources.get(prop);
+				if (s) descriptor.value = get(s);
+			} else if (descriptor === undefined) {
+				var source = sources.get(prop);
+				var value = source?.v;
+
+				if (source !== undefined && value !== UNINITIALIZED) {
+					return {
+						enumerable: true,
+						configurable: true,
+						value,
+						writable: true
+					};
+				}
+			}
+
+			return descriptor;
+		},
+
+		has(target, prop) {
+			if (prop === STATE_SYMBOL) {
+				return true;
+			}
+
+			var s = sources.get(prop);
+			var has = (s !== undefined && s.v !== UNINITIALIZED) || Reflect.has(target, prop);
+
+			if (
+				s !== undefined ||
+				(active_effect !== null && (!has || get_descriptor(target, prop)?.writable))
+			) {
+				if (s === undefined) {
+					s = with_parent(() => {
+						var p = has ? proxy(target[prop]) : UNINITIALIZED;
+						var s = state(p);
+
+						return s;
+					});
+
+					sources.set(prop, s);
 				}
 
-				transition_in(if_block, 1);
-				if_block.m(if_block_anchor.parentNode, if_block_anchor);
+				var value = get(s);
+				if (value === UNINITIALIZED) {
+					return false;
+				}
 			}
+
+			return has;
 		},
-		i(local) {
-			if (current) return;
-			transition_in(if_block);
-			current = true;
+
+		set(target, prop, value, receiver) {
+			var s = sources.get(prop);
+			var has = prop in target;
+
+			// variable.length = value -> clear all signals with index >= value
+			if (is_proxied_array && prop === 'length') {
+				for (var i = value; i < /** @type {Source<number>} */ (s).v; i += 1) {
+					var other_s = sources.get(i + '');
+					if (other_s !== undefined) {
+						set(other_s, UNINITIALIZED);
+					} else if (i in target) {
+						// If the item exists in the original, we need to create an uninitialized source,
+						// else a later read of the property would result in a source being created with
+						// the value of the original item at that index.
+						other_s = with_parent(() => state(UNINITIALIZED));
+						sources.set(i + '', other_s);
+					}
+				}
+			}
+
+			// If we haven't yet created a source for this property, we need to ensure
+			// we do so otherwise if we read it later, then the write won't be tracked and
+			// the heuristics of effects will be different vs if we had read the proxied
+			// object property before writing to that property.
+			if (s === undefined) {
+				if (!has || get_descriptor(target, prop)?.writable) {
+					s = with_parent(() => state(undefined));
+					set(s, proxy(value));
+
+					sources.set(prop, s);
+				}
+			} else {
+				has = s.v !== UNINITIALIZED;
+
+				var p = with_parent(() => proxy(value));
+				set(s, p);
+			}
+
+			var descriptor = Reflect.getOwnPropertyDescriptor(target, prop);
+
+			// Set the new value before updating any signals so that any listeners get the new value
+			if (descriptor?.set) {
+				descriptor.set.call(receiver, value);
+			}
+
+			if (!has) {
+				// If we have mutated an array directly, we might need to
+				// signal that length has also changed. Do it before updating metadata
+				// to ensure that iterating over the array as a result of a metadata update
+				// will not cause the length to be out of sync.
+				if (is_proxied_array && typeof prop === 'string') {
+					var ls = /** @type {Source<number>} */ (sources.get('length'));
+					var n = Number(prop);
+
+					if (Number.isInteger(n) && n >= ls.v) {
+						set(ls, n + 1);
+					}
+				}
+
+				increment(version);
+			}
+
+			return true;
 		},
-		o(local) {
-			transition_out(if_block);
-			current = false;
+
+		ownKeys(target) {
+			get(version);
+
+			var own_keys = Reflect.ownKeys(target).filter((key) => {
+				var source = sources.get(key);
+				return source === undefined || source.v !== UNINITIALIZED;
+			});
+
+			for (var [key, source] of sources) {
+				if (source.v !== UNINITIALIZED && !(key in target)) {
+					own_keys.push(key);
+				}
+			}
+
+			return own_keys;
 		},
-		d(detaching) {
-			if_blocks[current_block_type_index].d(detaching);
-			if (detaching) detach(if_block_anchor);
+
+		setPrototypeOf() {
+			state_prototype_fixed();
+		}
+	});
+}
+
+/**
+ * @param {any} value
+ */
+function get_proxied_value(value) {
+	try {
+		if (value !== null && typeof value === 'object' && STATE_SYMBOL in value) {
+			return value[STATE_SYMBOL];
+		}
+	} catch {
+		// the above if check can throw an error if the value in question
+		// is the contentWindow of an iframe on another domain, in which
+		// case we want to just return the value (because it's definitely
+		// not a proxied value) so we don't break any JavaScript interacting
+		// with that iframe (such as various payment companies client side
+		// JavaScript libraries interacting with their iframes on the same
+		// domain)
+	}
+
+	return value;
+}
+
+/**
+ * @param {any} a
+ * @param {any} b
+ */
+function is(a, b) {
+	return Object.is(get_proxied_value(a), get_proxied_value(b));
+}
+
+/** @import { Effect, TemplateNode } from '#client' */
+
+/** @type {boolean} */
+var is_firefox;
+
+/** @type {() => Node | null} */
+var first_child_getter;
+/** @type {() => Node | null} */
+var next_sibling_getter;
+
+/**
+ * @param {string} value
+ * @returns {Text}
+ */
+function create_text(value = '') {
+	return document.createTextNode(value);
+}
+
+/**
+ * @template {Node} N
+ * @param {N} node
+ */
+/*@__NO_SIDE_EFFECTS__*/
+function get_first_child(node) {
+	return /** @type {TemplateNode | null} */ (first_child_getter.call(node));
+}
+
+/**
+ * @template {Node} N
+ * @param {N} node
+ */
+/*@__NO_SIDE_EFFECTS__*/
+function get_next_sibling(node) {
+	return /** @type {TemplateNode | null} */ (next_sibling_getter.call(node));
+}
+
+/**
+ * Don't mark this as side-effect-free, hydration needs to walk all nodes
+ * @template {Node} N
+ * @param {N} node
+ * @param {boolean} is_text
+ * @returns {TemplateNode | null}
+ */
+function child(node, is_text) {
+	{
+		return get_first_child(node);
+	}
+}
+
+/**
+ * Don't mark this as side-effect-free, hydration needs to walk all nodes
+ * @param {TemplateNode} node
+ * @param {boolean} [is_text]
+ * @returns {TemplateNode | null}
+ */
+function first_child(node, is_text = false) {
+	{
+		var first = get_first_child(node);
+
+		// TODO prevent user comments with the empty string when preserveComments is true
+		if (first instanceof Comment && first.data === '') return get_next_sibling(first);
+
+		return first;
+	}
+}
+
+/**
+ * Don't mark this as side-effect-free, hydration needs to walk all nodes
+ * @param {TemplateNode} node
+ * @param {number} count
+ * @param {boolean} is_text
+ * @returns {TemplateNode | null}
+ */
+function sibling(node, count = 1, is_text = false) {
+	let next_sibling = node;
+
+	while (count--) {
+		next_sibling = /** @type {TemplateNode} */ (get_next_sibling(next_sibling));
+	}
+
+	{
+		return next_sibling;
+	}
+}
+
+/**
+ * @template {Node} N
+ * @param {N} node
+ * @returns {void}
+ */
+function clear_text_content(node) {
+	node.textContent = '';
+}
+
+/**
+ * Returns `true` if we're updating the current block, for example `condition` in
+ * an `{#if condition}` block just changed. In this case, the branch should be
+ * appended (or removed) at the same time as other updates within the
+ * current `<svelte:boundary>`
+ */
+function should_defer_append() {
+	return false;
+}
+
+/**
+ * Branching here is intentional and load-bearing for perf. `createElement(tag)`
+ * hits a fast path in Blink that `createElementNS(NAMESPACE_HTML, tag)` doesn't,
+ * and passing an explicit `undefined` as the trailing options arg measurably
+ * slows both APIs. Funnelling every case through a single `createElementNS(ns,
+ * tag, options)` call would be smaller but slower on the HTML path.
+ *
+ * @template {keyof HTMLElementTagNameMap | string} T
+ * @param {T} tag
+ * @param {string} [namespace]
+ * @param {string} [is]
+ * @returns {T extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[T] : Element}
+ */
+function create_element(tag, namespace, is) {
+	{
+		return /** @type {T extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[T] : Element} */ (
+			is ? document.createElement(tag, { is }) : document.createElement(tag)
+		);
+	}
+}
+
+/**
+ * @param {HTMLElement} dom
+ * @param {boolean} value
+ * @returns {void}
+ */
+function autofocus(dom, value) {
+	if (value) {
+		const body = document.body;
+		dom.autofocus = true;
+
+		queue_micro_task(() => {
+			if (document.activeElement === body) {
+				dom.focus();
+			}
+		});
+	}
+}
+
+/**
+ * @template T
+ * @param {() => T} fn
+ */
+function without_reactive_context(fn) {
+	var previous_reaction = active_reaction;
+	var previous_effect = active_effect;
+	set_active_reaction(null);
+	set_active_effect(null);
+	try {
+		return fn();
+	} finally {
+		set_active_reaction(previous_reaction);
+		set_active_effect(previous_effect);
+	}
+}
+
+/** @import { Blocker, ComponentContext, ComponentContextLegacy, Derived, Effect, TemplateNode, TransitionManager } from '#client' */
+
+/**
+ * @param {'$effect' | '$effect.pre' | '$inspect'} rune
+ */
+function validate_effect(rune) {
+	if (active_effect === null) {
+		if (active_reaction === null) {
+			effect_orphan();
+		}
+
+		effect_in_unowned_derived();
+	}
+
+	if (is_destroying_effect) {
+		effect_in_teardown();
+	}
+}
+
+/**
+ * @param {Effect} effect
+ * @param {Effect} parent_effect
+ */
+function push_effect(effect, parent_effect) {
+	var parent_last = parent_effect.last;
+	if (parent_last === null) {
+		parent_effect.last = parent_effect.first = effect;
+	} else {
+		parent_last.next = effect;
+		effect.prev = parent_last;
+		parent_effect.last = effect;
+	}
+}
+
+/**
+ * @param {number} type
+ * @param {null | (() => void | (() => void))} fn
+ * @returns {Effect}
+ */
+function create_effect(type, fn) {
+	var parent = active_effect;
+
+	if (parent !== null && (parent.f & INERT) !== 0) {
+		type |= INERT;
+	}
+
+	/** @type {Effect} */
+	var effect = {
+		ctx: component_context,
+		deps: null,
+		nodes: null,
+		f: type | DIRTY | CONNECTED,
+		first: null,
+		fn,
+		last: null,
+		next: null,
+		parent,
+		b: parent && parent.b,
+		prev: null,
+		teardown: null,
+		wv: 0,
+		ac: null
+	};
+
+	current_batch?.register_created_effect(effect);
+
+	/** @type {Effect | null} */
+	var e = effect;
+
+	if ((type & EFFECT) !== 0) {
+		if (collected_effects !== null) {
+			// created during traversal — collect and run afterwards
+			collected_effects.push(effect);
+		} else {
+			// schedule for later
+			Batch.ensure().schedule(effect);
+		}
+	} else if (fn !== null) {
+		try {
+			update_effect(effect);
+		} catch (e) {
+			destroy_effect(effect);
+			throw e;
+		}
+
+		// if an effect doesn't need to be kept in the tree (because it
+		// won't re-run, has no DOM, and has no teardown etc)
+		// then we skip it and go to its child (if any)
+		if (
+			e.deps === null &&
+			e.teardown === null &&
+			e.nodes === null &&
+			e.first === e.last && // either `null`, or a singular child
+			(e.f & EFFECT_PRESERVED) === 0
+		) {
+			e = e.first;
+			if ((type & BLOCK_EFFECT) !== 0 && (type & EFFECT_TRANSPARENT) !== 0 && e !== null) {
+				e.f |= EFFECT_TRANSPARENT;
+			}
+		}
+	}
+
+	if (e !== null) {
+		e.parent = parent;
+
+		if (parent !== null) {
+			push_effect(e, parent);
+		}
+
+		// if we're in a derived, add the effect there too
+		if (
+			active_reaction !== null &&
+			(active_reaction.f & DERIVED) !== 0 &&
+			(type & ROOT_EFFECT) === 0
+		) {
+			var derived = /** @type {Derived} */ (active_reaction);
+			(derived.effects ??= []).push(e);
+		}
+	}
+
+	return effect;
+}
+
+/**
+ * Internal representation of `$effect.tracking()`
+ * @returns {boolean}
+ */
+function effect_tracking() {
+	return active_reaction !== null && !untracking;
+}
+
+/**
+ * @param {() => void} fn
+ */
+function teardown(fn) {
+	const effect = create_effect(RENDER_EFFECT, null);
+	set_signal_status(effect, CLEAN);
+	effect.teardown = fn;
+	return effect;
+}
+
+/**
+ * Internal representation of `$effect(...)`
+ * @param {() => void | (() => void)} fn
+ */
+function user_effect(fn) {
+	validate_effect();
+
+	// Non-nested `$effect(...)` in a component should be deferred
+	// until the component is mounted
+	var flags = /** @type {Effect} */ (active_effect).f;
+	var defer =
+		!active_reaction &&
+		(flags & BRANCH_EFFECT) !== 0 &&
+		component_context !== null &&
+		!component_context.i;
+
+	if (defer) {
+		// Top-level `$effect(...)` in an unmounted component — defer until mount
+		var context = /** @type {ComponentContext} */ (component_context);
+		(context.e ??= []).push(fn);
+	} else {
+		// Everything else — create immediately
+		return create_user_effect(fn);
+	}
+}
+
+/**
+ * @param {() => void | (() => void)} fn
+ */
+function create_user_effect(fn) {
+	return create_effect(EFFECT | USER_EFFECT, fn);
+}
+
+/**
+ * Internal representation of `$effect.pre(...)`
+ * @param {() => void | (() => void)} fn
+ * @returns {Effect}
+ */
+function user_pre_effect(fn) {
+	validate_effect();
+	return create_effect(RENDER_EFFECT | USER_EFFECT, fn);
+}
+
+/**
+ * @param {() => void | (() => void)} fn
+ * @returns {Effect}
+ */
+function effect(fn) {
+	return create_effect(EFFECT, fn);
+}
+
+/**
+ * Internal representation of `$: ..`
+ * @param {() => any} deps
+ * @param {() => void | (() => void)} fn
+ */
+function legacy_pre_effect(deps, fn) {
+	var context = /** @type {ComponentContextLegacy} */ (component_context);
+
+	/** @type {{ effect: null | Effect, ran: boolean, deps: () => any }} */
+	var token = { effect: null, ran: false, deps };
+
+	context.l.$.push(token);
+
+	token.effect = render_effect(() => {
+		deps();
+
+		// If this legacy pre effect has already run before the end of the reset, then
+		// bail out to emulate the same behavior.
+		if (token.ran) return;
+
+		token.ran = true;
+
+		var effect = /** @type {Effect} */ (active_effect);
+
+		// here, we lie: by setting `active_effect` to be the parent branch, any writes
+		// that happen inside `fn` will _not_ cause an unnecessary reschedule, because
+		// the affected effects will be children of `active_effect`. this is safe
+		// because these effects are known to run in the correct order
+		try {
+			set_active_effect(effect.parent);
+			untrack(fn);
+		} finally {
+			set_active_effect(effect);
+		}
+	});
+}
+
+function legacy_pre_effect_reset() {
+	var context = /** @type {ComponentContextLegacy} */ (component_context);
+
+	render_effect(() => {
+		// Run dirty `$:` statements
+		for (var token of context.l.$) {
+			token.deps();
+
+			var effect = token.effect;
+
+			// If the effect is CLEAN, then make it MAYBE_DIRTY. This ensures we traverse through
+			// the effects dependencies and correctly ensure each dependency is up-to-date.
+			if ((effect.f & CLEAN) !== 0 && effect.deps !== null) {
+				set_signal_status(effect, MAYBE_DIRTY);
+			}
+
+			if (is_dirty(effect)) {
+				update_effect(effect);
+			}
+
+			token.ran = false;
+		}
+	});
+}
+
+/**
+ * @param {() => void | (() => void)} fn
+ * @returns {Effect}
+ */
+function async_effect(fn) {
+	return create_effect(ASYNC | EFFECT_PRESERVED, fn);
+}
+
+/**
+ * @param {() => void | (() => void)} fn
+ * @returns {Effect}
+ */
+function render_effect(fn, flags = 0) {
+	return create_effect(RENDER_EFFECT | flags, fn);
+}
+
+/**
+ * @param {(...expressions: any) => void | (() => void)} fn
+ * @param {Array<() => any>} sync
+ * @param {Array<() => Promise<any>>} async
+ * @param {Blocker[]} blockers
+ */
+function template_effect(fn, sync = [], async = [], blockers = []) {
+	flatten(blockers, sync, async, (values) => {
+		create_effect(RENDER_EFFECT, () => {
+			fn(...values.map(get));
+		});
+	});
+}
+
+/**
+ * @param {(() => void)} fn
+ * @param {number} flags
+ */
+function block(fn, flags = 0) {
+	var effect = create_effect(BLOCK_EFFECT | flags, fn);
+	return effect;
+}
+
+/**
+ * @param {(() => void)} fn
+ * @param {number} flags
+ */
+function managed(fn, flags = 0) {
+	var effect = create_effect(MANAGED_EFFECT | flags, fn);
+	return effect;
+}
+
+/**
+ * @param {(() => void)} fn
+ */
+function branch(fn) {
+	return create_effect(BRANCH_EFFECT | EFFECT_PRESERVED, fn);
+}
+
+/**
+ * @param {Effect} effect
+ */
+function execute_effect_teardown(effect) {
+	var teardown = effect.teardown;
+	if (teardown !== null) {
+		const previously_destroying_effect = is_destroying_effect;
+		const previous_reaction = active_reaction;
+		set_is_destroying_effect(true);
+		set_active_reaction(null);
+		try {
+			teardown.call(null);
+		} finally {
+			set_is_destroying_effect(previously_destroying_effect);
+			set_active_reaction(previous_reaction);
+		}
+	}
+}
+
+/**
+ * @param {Effect} signal
+ * @param {boolean} remove_dom
+ * @returns {void}
+ */
+function destroy_effect_children(signal, remove_dom = false) {
+	var effect = signal.first;
+	signal.first = signal.last = null;
+
+	while (effect !== null) {
+		const controller = effect.ac;
+
+		if (controller !== null) {
+			without_reactive_context(() => {
+				controller.abort(STALE_REACTION);
+			});
+		}
+
+		var next = effect.next;
+
+		if ((effect.f & ROOT_EFFECT) !== 0) {
+			// this is now an independent root
+			effect.parent = null;
+		} else {
+			destroy_effect(effect, remove_dom);
+		}
+
+		effect = next;
+	}
+}
+
+/**
+ * @param {Effect} signal
+ * @returns {void}
+ */
+function destroy_block_effect_children(signal) {
+	var effect = signal.first;
+
+	while (effect !== null) {
+		var next = effect.next;
+		if ((effect.f & BRANCH_EFFECT) === 0) {
+			destroy_effect(effect);
+		}
+		effect = next;
+	}
+}
+
+/**
+ * @param {Effect} effect
+ * @param {boolean} [remove_dom]
+ * @returns {void}
+ */
+function destroy_effect(effect, remove_dom = true) {
+	var removed = false;
+
+	if (
+		(remove_dom || (effect.f & HEAD_EFFECT) !== 0) &&
+		effect.nodes !== null &&
+		effect.nodes.end !== null
+	) {
+		remove_effect_dom(effect.nodes.start, /** @type {TemplateNode} */ (effect.nodes.end));
+		removed = true;
+	}
+
+	effect.f |= DESTROYING;
+	destroy_effect_children(effect, remove_dom && !removed);
+	remove_reactions(effect, 0);
+
+	var transitions = effect.nodes && effect.nodes.t;
+
+	if (transitions !== null) {
+		for (const transition of transitions) {
+			transition.stop();
+		}
+	}
+
+	execute_effect_teardown(effect);
+
+	effect.f ^= DESTROYING;
+	effect.f |= DESTROYED;
+
+	var parent = effect.parent;
+
+	// If the parent doesn't have any children, then skip this work altogether
+	if (parent !== null && parent.first !== null) {
+		unlink_effect(effect);
+	}
+
+	// `first` and `child` are nulled out in destroy_effect_children
+	// we don't null out `parent` so that error propagation can work correctly
+	effect.next =
+		effect.prev =
+		effect.teardown =
+		effect.ctx =
+		effect.deps =
+		effect.fn =
+		effect.nodes =
+		effect.ac =
+		effect.b =
+			null;
+}
+
+/**
+ *
+ * @param {TemplateNode | null} node
+ * @param {TemplateNode} end
+ */
+function remove_effect_dom(node, end) {
+	while (node !== null) {
+		/** @type {TemplateNode | null} */
+		var next = node === end ? null : get_next_sibling(node);
+
+		node.remove();
+		node = next;
+	}
+}
+
+/**
+ * Detach an effect from the effect tree, freeing up memory and
+ * reducing the amount of work that happens on subsequent traversals
+ * @param {Effect} effect
+ */
+function unlink_effect(effect) {
+	var parent = effect.parent;
+	var prev = effect.prev;
+	var next = effect.next;
+
+	if (prev !== null) prev.next = next;
+	if (next !== null) next.prev = prev;
+
+	if (parent !== null) {
+		if (parent.first === effect) parent.first = next;
+		if (parent.last === effect) parent.last = prev;
+	}
+}
+
+/**
+ * When a block effect is removed, we don't immediately destroy it or yank it
+ * out of the DOM, because it might have transitions. Instead, we 'pause' it.
+ * It stays around (in memory, and in the DOM) until outro transitions have
+ * completed, and if the state change is reversed then we _resume_ it.
+ * A paused effect does not update, and the DOM subtree becomes inert.
+ * @param {Effect} effect
+ * @param {() => void} [callback]
+ * @param {boolean} [destroy]
+ */
+function pause_effect(effect, callback, destroy = true) {
+	/** @type {TransitionManager[]} */
+	var transitions = [];
+
+	pause_children(effect, transitions, true);
+
+	var fn = () => {
+		if (destroy) destroy_effect(effect);
+		if (callback) callback();
+	};
+
+	var remaining = transitions.length;
+	if (remaining > 0) {
+		var check = () => --remaining || fn();
+		for (var transition of transitions) {
+			transition.out(check);
+		}
+	} else {
+		fn();
+	}
+}
+
+/**
+ * @param {Effect} effect
+ * @param {TransitionManager[]} transitions
+ * @param {boolean} local
+ */
+function pause_children(effect, transitions, local) {
+	if ((effect.f & INERT) !== 0) return;
+	effect.f ^= INERT;
+
+	var t = effect.nodes && effect.nodes.t;
+
+	if (t !== null) {
+		for (const transition of t) {
+			if (transition.is_global || local) {
+				transitions.push(transition);
+			}
+		}
+	}
+
+	var child = effect.first;
+
+	while (child !== null) {
+		var sibling = child.next;
+
+		// If this child is a root effect, then it will become an independent root when its parent
+		// is destroyed, it should therefore not become inert nor partake in transitions.
+		if ((child.f & ROOT_EFFECT) === 0) {
+			var transparent =
+				(child.f & EFFECT_TRANSPARENT) !== 0 ||
+				// If this is a branch effect without a block effect parent,
+				// it means the parent block effect was pruned. In that case,
+				// transparency information was transferred to the branch effect.
+				((child.f & BRANCH_EFFECT) !== 0 && (effect.f & BLOCK_EFFECT) !== 0);
+			// TODO we don't need to call pause_children recursively with a linked list in place
+			// it's slightly more involved though as we have to account for `transparent` changing
+			// through the tree.
+			pause_children(child, transitions, transparent ? local : false);
+		}
+
+		child = sibling;
+	}
+}
+
+/**
+ * The opposite of `pause_effect`. We call this if (for example)
+ * `x` becomes falsy then truthy: `{#if x}...{/if}`
+ * @param {Effect} effect
+ */
+function resume_effect(effect) {
+	resume_children(effect, true);
+}
+
+/**
+ * @param {Effect} effect
+ * @param {boolean} local
+ */
+function resume_children(effect, local) {
+	if ((effect.f & INERT) === 0) return;
+	effect.f ^= INERT;
+
+	// If a dependency of this effect changed while it was paused,
+	// schedule the effect to update. we don't use `is_dirty`
+	// here because we don't want to eagerly recompute a derived like
+	// `{#if foo}{foo.bar()}{/if}` if `foo` is now `undefined
+	if ((effect.f & CLEAN) === 0) {
+		set_signal_status(effect, DIRTY);
+		Batch.ensure().schedule(effect); // Assumption: This happens during the commit phase of the batch, causing another flush, but it's safe
+	}
+
+	var child = effect.first;
+
+	while (child !== null) {
+		var sibling = child.next;
+		var transparent = (child.f & EFFECT_TRANSPARENT) !== 0 || (child.f & BRANCH_EFFECT) !== 0;
+		// TODO we don't need to call resume_children recursively with a linked list in place
+		// it's slightly more involved though as we have to account for `transparent` changing
+		// through the tree.
+		resume_children(child, transparent ? local : false);
+		child = sibling;
+	}
+
+	var t = effect.nodes && effect.nodes.t;
+
+	if (t !== null) {
+		for (const transition of t) {
+			if (transition.is_global || local) {
+				transition.in();
+			}
+		}
+	}
+}
+
+/**
+ * @param {Effect} effect
+ * @param {DocumentFragment} fragment
+ */
+function move_effect(effect, fragment) {
+	if (!effect.nodes) return;
+
+	/** @type {TemplateNode | null} */
+	var node = effect.nodes.start;
+	var end = effect.nodes.end;
+
+	while (node !== null) {
+		/** @type {TemplateNode | null} */
+		var next = node === end ? null : get_next_sibling(node);
+
+		fragment.append(node);
+		node = next;
+	}
+}
+
+/** @import { Derived, Effect, Reaction, Source, Value } from '#client' */
+
+let is_updating_effect = false;
+
+let is_destroying_effect = false;
+
+/** @param {boolean} value */
+function set_is_destroying_effect(value) {
+	is_destroying_effect = value;
+}
+
+/** @type {null | Reaction} */
+let active_reaction = null;
+
+let untracking = false;
+
+/** @param {null | Reaction} reaction */
+function set_active_reaction(reaction) {
+	active_reaction = reaction;
+}
+
+/** @type {null | Effect} */
+let active_effect = null;
+
+/** @param {null | Effect} effect */
+function set_active_effect(effect) {
+	active_effect = effect;
+}
+
+/**
+ * When sources are created within a reaction, reading and writing
+ * them within that reaction should not cause a re-run
+ * @type {null | Set<Source>}
+ */
+let current_sources = null;
+
+/** @param {Value} value */
+function push_reaction_value(value) {
+	if (active_reaction !== null && (true)) {
+		(current_sources ??= new Set()).add(value);
+	}
+}
+
+/**
+ * The dependencies of the reaction that is currently being executed. In many cases,
+ * the dependencies are unchanged between runs, and so this will be `null` unless
+ * and until a new dependency is accessed — we track this via `skipped_deps`
+ * @type {null | Value[]}
+ */
+let new_deps = null;
+
+let skipped_deps = 0;
+
+/**
+ * Tracks writes that the effect it's executed in doesn't listen to yet,
+ * so that the dependency can be added to the effect later on if it then reads it
+ * @type {null | Source[]}
+ */
+let untracked_writes = null;
+
+/** @param {null | Source[]} value */
+function set_untracked_writes(value) {
+	untracked_writes = value;
+}
+
+/**
+ * @type {number} Used by sources and deriveds for handling updates.
+ * Version starts from 1 so that unowned deriveds differentiate between a created effect and a run one for tracing
+ **/
+let write_version = 1;
+
+/** @type {number} Used to version each read of a source of derived to avoid duplicating depedencies inside a reaction */
+let read_version = 0;
+
+let update_version = read_version;
+
+/** @param {number} value */
+function set_update_version(value) {
+	update_version = value;
+}
+
+function increment_write_version() {
+	return ++write_version;
+}
+
+/**
+ * Determines whether a derived or effect is dirty.
+ * If it is MAYBE_DIRTY, will set the status to CLEAN
+ * @param {Reaction} reaction
+ * @returns {boolean}
+ */
+function is_dirty(reaction) {
+	var flags = reaction.f;
+
+	if ((flags & DIRTY) !== 0) {
+		return true;
+	}
+
+	if (flags & DERIVED) {
+		reaction.f &= ~WAS_MARKED;
+	}
+
+	if ((flags & MAYBE_DIRTY) !== 0) {
+		var dependencies = /** @type {Value[]} */ (reaction.deps);
+		var length = dependencies.length;
+
+		for (var i = 0; i < length; i++) {
+			var dependency = dependencies[i];
+
+			if (is_dirty(/** @type {Derived} */ (dependency))) {
+				update_derived(/** @type {Derived} */ (dependency));
+			}
+
+			if (dependency.wv > reaction.wv) {
+				return true;
+			}
+		}
+
+		if (
+			(flags & CONNECTED) !== 0 &&
+			// During time traveling we don't want to reset the status so that
+			// traversal of the graph in the other batches still happens
+			batch_values === null
+		) {
+			set_signal_status(reaction, CLEAN);
+		}
+	}
+
+	return false;
+}
+
+/**
+ * @param {Value} signal
+ * @param {Effect} effect
+ * @param {boolean} [root]
+ */
+function schedule_possible_effect_self_invalidation(signal, effect, root = true) {
+	var reactions = signal.reactions;
+	if (reactions === null) return;
+
+	if (current_sources !== null && current_sources.has(signal)) {
+		return;
+	}
+
+	for (var i = 0; i < reactions.length; i++) {
+		var reaction = reactions[i];
+
+		if ((reaction.f & DERIVED) !== 0) {
+			schedule_possible_effect_self_invalidation(/** @type {Derived} */ (reaction), effect, false);
+		} else if (effect === reaction) {
+			if (root) {
+				set_signal_status(reaction, DIRTY);
+			} else if ((reaction.f & CLEAN) !== 0) {
+				set_signal_status(reaction, MAYBE_DIRTY);
+			}
+			schedule_effect(/** @type {Effect} */ (reaction));
+		}
+	}
+}
+
+/** @param {Reaction} reaction */
+function update_reaction(reaction) {
+	var previous_deps = new_deps;
+	var previous_skipped_deps = skipped_deps;
+	var previous_untracked_writes = untracked_writes;
+	var previous_reaction = active_reaction;
+	var previous_sources = current_sources;
+	var previous_component_context = component_context;
+	var previous_untracking = untracking;
+	var previous_update_version = update_version;
+
+	var flags = reaction.f;
+
+	new_deps = /** @type {null | Value[]} */ (null);
+	skipped_deps = 0;
+	untracked_writes = null;
+	active_reaction = (flags & (BRANCH_EFFECT | ROOT_EFFECT)) === 0 ? reaction : null;
+
+	current_sources = null;
+	set_component_context(reaction.ctx);
+	untracking = false;
+	update_version = ++read_version;
+
+	if (reaction.ac !== null) {
+		without_reactive_context(() => {
+			/** @type {AbortController} */ (reaction.ac).abort(STALE_REACTION);
+		});
+
+		reaction.ac = null;
+	}
+
+	try {
+		reaction.f |= REACTION_IS_UPDATING;
+		var fn = /** @type {Function} */ (reaction.fn);
+		var result = fn();
+		reaction.f |= REACTION_RAN;
+		var deps = reaction.deps;
+
+		// Don't remove reactions during fork;
+		// they must remain for when fork is discarded
+		var is_fork = current_batch?.is_fork;
+
+		if (new_deps !== null) {
+			var i;
+
+			if (!is_fork) {
+				remove_reactions(reaction, skipped_deps);
+			}
+
+			if (deps !== null && skipped_deps > 0) {
+				deps.length = skipped_deps + new_deps.length;
+				for (i = 0; i < new_deps.length; i++) {
+					deps[skipped_deps + i] = new_deps[i];
+				}
+			} else {
+				reaction.deps = deps = new_deps;
+			}
+
+			if (effect_tracking() && (reaction.f & CONNECTED) !== 0) {
+				for (i = skipped_deps; i < deps.length; i++) {
+					(deps[i].reactions ??= []).push(reaction);
+				}
+			}
+		} else if (!is_fork && deps !== null && skipped_deps < deps.length) {
+			remove_reactions(reaction, skipped_deps);
+			deps.length = skipped_deps;
+		}
+
+		// If we're inside an effect and we have untracked writes, then we need to
+		// ensure that if any of those untracked writes result in re-invalidation
+		// of the current effect, then that happens accordingly
+		if (
+			is_runes() &&
+			untracked_writes !== null &&
+			!untracking &&
+			deps !== null &&
+			(reaction.f & (DERIVED | MAYBE_DIRTY | DIRTY)) === 0
+		) {
+			for (i = 0; i < /** @type {Source[]} */ (untracked_writes).length; i++) {
+				schedule_possible_effect_self_invalidation(
+					untracked_writes[i],
+					/** @type {Effect} */ (reaction)
+				);
+			}
+		}
+
+		// If we are returning to an previous reaction then
+		// we need to increment the read version to ensure that
+		// any dependencies in this reaction aren't marked with
+		// the same version
+		if (previous_reaction !== null && previous_reaction !== reaction) {
+			read_version++;
+
+			// update the `rv` of the previous reaction's deps — both existing and new —
+			// so that they are not added again
+			if (previous_reaction.deps !== null) {
+				for (let i = 0; i < previous_skipped_deps; i += 1) {
+					previous_reaction.deps[i].rv = read_version;
+				}
+			}
+
+			if (previous_deps !== null) {
+				for (const dep of previous_deps) {
+					dep.rv = read_version;
+				}
+			}
+
+			if (untracked_writes !== null) {
+				if (previous_untracked_writes === null) {
+					previous_untracked_writes = untracked_writes;
+				} else {
+					previous_untracked_writes.push(.../** @type {Source[]} */ (untracked_writes));
+				}
+			}
+		}
+
+		if ((reaction.f & ERROR_VALUE) !== 0) {
+			reaction.f ^= ERROR_VALUE;
+		}
+
+		return result;
+	} catch (error) {
+		return handle_error(error);
+	} finally {
+		reaction.f ^= REACTION_IS_UPDATING;
+		new_deps = previous_deps;
+		skipped_deps = previous_skipped_deps;
+		untracked_writes = previous_untracked_writes;
+		active_reaction = previous_reaction;
+		current_sources = previous_sources;
+		set_component_context(previous_component_context);
+		untracking = previous_untracking;
+		update_version = previous_update_version;
+	}
+}
+
+/**
+ * @template V
+ * @param {Reaction} signal
+ * @param {Value<V>} dependency
+ * @returns {void}
+ */
+function remove_reaction(signal, dependency) {
+	let reactions = dependency.reactions;
+	if (reactions !== null) {
+		var index = index_of.call(reactions, signal);
+		if (index !== -1) {
+			var new_length = reactions.length - 1;
+			if (new_length === 0) {
+				reactions = dependency.reactions = null;
+			} else {
+				// Swap with last element and then remove.
+				reactions[index] = reactions[new_length];
+				reactions.pop();
+			}
+		}
+	}
+
+	// If the derived has no reactions, then we can disconnect it from the graph,
+	// allowing it to either reconnect in the future, or be GC'd by the VM.
+	if (
+		reactions === null &&
+		(dependency.f & DERIVED) !== 0 &&
+		// Destroying a child effect while updating a parent effect can cause a dependency to appear
+		// to be unused, when in fact it is used by the currently-updating parent. Checking `new_deps`
+		// allows us to skip the expensive work of disconnecting and immediately reconnecting it
+		(new_deps === null || !includes.call(new_deps, dependency))
+	) {
+		var derived = /** @type {Derived} */ (dependency);
+
+		// If we are working with a derived that is owned by an effect, then mark it as being
+		// disconnected and remove the mark flag, as it cannot be reliably removed otherwise
+		if ((derived.f & CONNECTED) !== 0) {
+			derived.f ^= CONNECTED;
+			derived.f &= ~WAS_MARKED;
+		}
+
+		// In a fork it's possible that a derived is executed and gets reactions, then commits, but is
+		// never re-executed. This is possible when the derived is only executed once in the context
+		// of a new branch which happens before fork.commit() runs. In this case, the derived still has
+		// UNINITIALIZED as its value, and then when it's loosing its reactions we need to ensure it stays
+		// DIRTY so it is reexecuted once someone wants its value again.
+		if (derived.v !== UNINITIALIZED) {
+			update_derived_status(derived);
+		}
+
+		// freeze any effects inside this derived
+		freeze_derived_effects(derived);
+
+		// Disconnect any reactions owned by this reaction
+		remove_reactions(derived, 0);
+	}
+}
+
+/**
+ * @param {Reaction} signal
+ * @param {number} start_index
+ * @returns {void}
+ */
+function remove_reactions(signal, start_index) {
+	var dependencies = signal.deps;
+	if (dependencies === null) return;
+
+	for (var i = start_index; i < dependencies.length; i++) {
+		remove_reaction(signal, dependencies[i]);
+	}
+}
+
+/**
+ * @param {Effect} effect
+ * @returns {void}
+ */
+function update_effect(effect) {
+	var flags = effect.f;
+
+	if ((flags & DESTROYED) !== 0) {
+		return;
+	}
+
+	set_signal_status(effect, CLEAN);
+
+	var previous_effect = active_effect;
+	var was_updating_effect = is_updating_effect;
+
+	active_effect = effect;
+	is_updating_effect = true;
+
+	try {
+		if ((flags & (BLOCK_EFFECT | MANAGED_EFFECT)) !== 0) {
+			destroy_block_effect_children(effect);
+		} else {
+			destroy_effect_children(effect);
+		}
+
+		execute_effect_teardown(effect);
+		var teardown = update_reaction(effect);
+		effect.teardown = typeof teardown === 'function' ? teardown : null;
+		effect.wv = write_version;
+
+		// In DEV, increment versions of any sources that were written to during the effect,
+		// so that they are correctly marked as dirty when the effect re-runs
+		var dep; if (DEV && tracing_mode_flag && (effect.f & DIRTY) !== 0 && effect.deps !== null) ;
+	} finally {
+		is_updating_effect = was_updating_effect;
+		active_effect = previous_effect;
+	}
+}
+
+/**
+ * @template V
+ * @param {Value<V>} signal
+ * @returns {V}
+ */
+function get(signal) {
+	var flags = signal.f;
+	var is_derived = (flags & DERIVED) !== 0;
+
+	// Register the dependency on the current reaction signal.
+	if (active_reaction !== null && !untracking) {
+		// if we're in a derived that is being read inside an _async_ derived,
+		// it's possible that the effect was already destroyed. In this case,
+		// we don't add the dependency, because that would create a memory leak
+		var destroyed = active_effect !== null && (active_effect.f & DESTROYED) !== 0;
+
+		if (!destroyed && (current_sources === null || !current_sources.has(signal))) {
+			var deps = active_reaction.deps;
+
+			if ((active_reaction.f & REACTION_IS_UPDATING) !== 0) {
+				// we're in the effect init/update cycle
+				if (signal.rv < read_version) {
+					signal.rv = read_version;
+
+					// If the signal is accessing the same dependencies in the same
+					// order as it did last time, increment `skipped_deps`
+					// rather than updating `new_deps`, which creates GC cost
+					if (new_deps === null && deps !== null && deps[skipped_deps] === signal) {
+						skipped_deps++;
+					} else if (new_deps === null) {
+						new_deps = [signal];
+					} else {
+						new_deps.push(signal);
+					}
+				}
+			} else {
+				// We're adding a dependency outside the init/update cycle (i.e. after an `await`).
+				// We have to deduplicate deps/reactions in this case or remove_reactions could
+				// disconnect deps/reactions that are actually still in use (if skip_deps says
+				// "disconnect all after this index" and some of the signals are also present in
+				// list prior to the cutoff index, i.e. that should be kept).
+				active_reaction.deps ??= [];
+				if (!includes.call(active_reaction.deps, signal)) {
+					active_reaction.deps.push(signal);
+				}
+
+				var reactions = signal.reactions;
+
+				if (reactions === null) {
+					signal.reactions = [active_reaction];
+				} else if (!includes.call(reactions, active_reaction)) {
+					reactions.push(active_reaction);
+				}
+			}
+		}
+	}
+
+	if (is_destroying_effect && old_values.has(signal)) {
+		return old_values.get(signal);
+	}
+
+	if (is_derived) {
+		var derived = /** @type {Derived} */ (signal);
+
+		if (is_destroying_effect) {
+			var value = derived.v;
+
+			// if the derived is dirty and has reactions, or depends on the values that just changed, re-execute
+			// (a derived can be maybe_dirty due to the effect destroy removing its last reaction)
+			if (
+				((derived.f & CLEAN) === 0 && derived.reactions !== null) ||
+				depends_on_old_values(derived)
+			) {
+				value = execute_derived(derived);
+			}
+
+			old_values.set(derived, value);
+
+			return value;
+		}
+
+		// connect disconnected deriveds if we are reading them inside an effect,
+		// or inside another derived that is already connected
+		var should_connect =
+			(derived.f & CONNECTED) === 0 &&
+			!untracking &&
+			active_reaction !== null &&
+			(is_updating_effect || (active_reaction.f & CONNECTED) !== 0);
+
+		var is_new = (derived.f & REACTION_RAN) === 0;
+
+		if (is_dirty(derived)) {
+			if (should_connect) {
+				// set the flag before `update_derived`, so that the derived
+				// is added as a reaction to its dependencies
+				derived.f |= CONNECTED;
+			}
+
+			update_derived(derived);
+		}
+
+		if (should_connect && !is_new) {
+			unfreeze_derived_effects(derived);
+			reconnect(derived);
+		}
+	}
+
+	if (batch_values?.has(signal)) {
+		return batch_values.get(signal);
+	}
+
+	if ((signal.f & ERROR_VALUE) !== 0) {
+		throw signal.v;
+	}
+
+	return signal.v;
+}
+
+/**
+ * (Re)connect a disconnected derived, so that it is notified
+ * of changes in `mark_reactions`
+ * @param {Derived} derived
+ */
+function reconnect(derived) {
+	derived.f |= CONNECTED;
+
+	if (derived.deps === null) return;
+
+	for (const dep of derived.deps) {
+		(dep.reactions ??= []).push(derived);
+
+		if ((dep.f & DERIVED) !== 0 && (dep.f & CONNECTED) === 0) {
+			unfreeze_derived_effects(/** @type {Derived} */ (dep));
+			reconnect(/** @type {Derived} */ (dep));
+		}
+	}
+}
+
+/** @param {Derived} derived */
+function depends_on_old_values(derived) {
+	if (derived.v === UNINITIALIZED) return true; // we don't know, so assume the worst
+	if (derived.deps === null) return false;
+
+	for (const dep of derived.deps) {
+		if (old_values.has(dep)) {
+			return true;
+		}
+
+		if ((dep.f & DERIVED) !== 0 && depends_on_old_values(/** @type {Derived} */ (dep))) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * When used inside a [`$derived`](https://svelte.dev/docs/svelte/$derived) or [`$effect`](https://svelte.dev/docs/svelte/$effect),
+ * any state read inside `fn` will not be treated as a dependency.
+ *
+ * ```ts
+ * $effect(() => {
+ *   // this will run when `data` changes, but not when `time` changes
+ *   save(data, {
+ *     timestamp: untrack(() => time)
+ *   });
+ * });
+ * ```
+ * @template T
+ * @param {() => T} fn
+ * @returns {T}
+ */
+function untrack(fn) {
+	var previous_untracking = untracking;
+	try {
+		untracking = true;
+		return fn();
+	} finally {
+		untracking = previous_untracking;
+	}
+}
+
+/**
+ * Possibly traverse an object and read all its properties so that they're all reactive in case this is `$state`.
+ * Does only check first level of an object for performance reasons (heuristic should be good for 99% of all cases).
+ * @param {any} value
+ * @returns {void}
+ */
+function deep_read_state(value) {
+	if (typeof value !== 'object' || !value || value instanceof EventTarget) {
+		return;
+	}
+
+	if (STATE_SYMBOL in value) {
+		deep_read(value);
+	} else if (!Array.isArray(value)) {
+		for (let key in value) {
+			const prop = value[key];
+			if (typeof prop === 'object' && prop && STATE_SYMBOL in prop) {
+				deep_read(prop);
+			}
+		}
+	}
+}
+
+/**
+ * Deeply traverse an object and read all its properties
+ * so that they're all reactive in case this is `$state`
+ * @param {any} value
+ * @param {Set<any>} visited
+ * @returns {void}
+ */
+function deep_read(value, visited = new Set()) {
+	if (
+		typeof value === 'object' &&
+		value !== null &&
+		// We don't want to traverse DOM elements
+		!(value instanceof EventTarget) &&
+		!visited.has(value)
+	) {
+		visited.add(value);
+		// When working with a possible SvelteDate, this
+		// will ensure we capture changes to it.
+		if (value instanceof Date) {
+			value.getTime();
+		}
+		for (let key in value) {
+			try {
+				deep_read(value[key], visited);
+			} catch (e) {
+				// continue
+			}
+		}
+		const proto = get_prototype_of(value);
+		if (
+			proto !== Object.prototype &&
+			proto !== Array.prototype &&
+			proto !== Map.prototype &&
+			proto !== Set.prototype &&
+			proto !== Date.prototype
+		) {
+			const descriptors = get_descriptors(proto);
+			for (let key in descriptors) {
+				const get = descriptors[key].get;
+				if (get) {
+					try {
+						get.call(value);
+					} catch (e) {
+						// continue
+					}
+				}
+			}
+		}
+	}
+}
+
+/**
+ * Used on elements, as a map of event type -> event handler,
+ * and on events themselves to track which element handled an event
+ */
+const event_symbol = Symbol('events');
+
+/** @type {Set<string>} */
+const all_registered_events = new Set();
+
+/** @type {Set<(events: Array<string>) => void>} */
+const root_event_handles = new Set();
+
+/**
+ * @param {string} event_name
+ * @param {EventTarget} dom
+ * @param {EventListener} [handler]
+ * @param {AddEventListenerOptions} [options]
+ */
+function create_event(event_name, dom, handler, options = {}) {
+	/**
+	 * @this {EventTarget}
+	 */
+	function target_handler(/** @type {Event} */ event) {
+		if (!options.capture) {
+			// Only call in the bubble phase, else delegated events would be called before the capturing events
+			handle_event_propagation.call(dom, event);
+		}
+		if (!event.cancelBubble) {
+			return without_reactive_context(() => {
+				return handler?.call(this, event);
+			});
+		}
+	}
+
+	// Chrome has a bug where pointer events don't work when attached to a DOM element that has been cloned
+	// with cloneNode() and the DOM element is disconnected from the document. To ensure the event works, we
+	// defer the attachment till after it's been appended to the document. TODO: remove this once Chrome fixes
+	// this bug. The same applies to wheel events and touch events.
+	if (
+		event_name.startsWith('pointer') ||
+		event_name.startsWith('touch') ||
+		event_name === 'wheel'
+	) {
+		queue_micro_task(() => {
+			dom.addEventListener(event_name, target_handler, options);
+		});
+	} else {
+		dom.addEventListener(event_name, target_handler, options);
+	}
+
+	return target_handler;
+}
+
+/**
+ * @param {string} event_name
+ * @param {Element} dom
+ * @param {EventListener} [handler]
+ * @param {boolean} [capture]
+ * @param {boolean} [passive]
+ * @returns {void}
+ */
+function event(event_name, dom, handler, capture, passive) {
+	var options = { capture, passive };
+	var target_handler = create_event(event_name, dom, handler, options);
+
+	if (
+		dom === document.body ||
+		// @ts-ignore
+		dom === window ||
+		// @ts-ignore
+		dom === document ||
+		// Firefox has quirky behavior, it can happen that we still get "canplay" events when the element is already removed
+		dom instanceof HTMLMediaElement
+	) {
+		teardown(() => {
+			dom.removeEventListener(event_name, target_handler, options);
+		});
+	}
+}
+
+/**
+ * @param {string} event_name
+ * @param {Element} element
+ * @param {EventListener} [handler]
+ * @returns {void}
+ */
+function delegated(event_name, element, handler) {
+	// @ts-expect-error
+	(element[event_symbol] ??= {})[event_name] = handler;
+}
+
+/**
+ * @param {Array<string>} events
+ * @returns {void}
+ */
+function delegate(events) {
+	for (var i = 0; i < events.length; i++) {
+		all_registered_events.add(events[i]);
+	}
+
+	for (var fn of root_event_handles) {
+		fn(events);
+	}
+}
+
+// used to store the reference to the currently propagated event
+// to prevent garbage collection between microtasks in Firefox
+// If the event object is GCed too early, the expando __root property
+// set on the event object is lost, causing the event delegation
+// to process the event twice
+let last_propagated_event = null;
+
+/**
+ * @this {EventTarget}
+ * @param {Event} event
+ * @returns {void}
+ */
+function handle_event_propagation(event) {
+	var handler_element = this;
+	var owner_document = /** @type {Node} */ (handler_element).ownerDocument;
+	var event_name = event.type;
+	var path = event.composedPath?.() || [];
+	var current_target = /** @type {null | Element} */ (path[0] || event.target);
+
+	last_propagated_event = event;
+
+	// composedPath contains list of nodes the event has propagated through.
+	// We check `event_symbol` to skip all nodes below it in case this is a
+	// parent of the `event_symbol` node, which indicates that there's nested
+	// mounted apps. In this case we don't want to trigger events multiple times.
+	var path_idx = 0;
+
+	// the `last_propagated_event === event` check is redundant, but
+	// without it the variable will be DCE'd and things will
+	// fail mysteriously in Firefox
+	// @ts-expect-error is added below
+	var handled_at = last_propagated_event === event && event[event_symbol];
+
+	if (handled_at) {
+		var at_idx = path.indexOf(handled_at);
+		if (
+			at_idx !== -1 &&
+			(handler_element === document || handler_element === /** @type {any} */ (window))
+		) {
+			// This is the fallback document listener or a window listener, but the event was already handled
+			// -> ignore, but set handle_at to document/window so that we're resetting the event
+			// chain in case someone manually dispatches the same event object again.
+			// @ts-expect-error
+			event[event_symbol] = handler_element;
+			return;
+		}
+
+		// We're deliberately not skipping if the index is higher, because
+		// someone could create an event programmatically and emit it multiple times,
+		// in which case we want to handle the whole propagation chain properly each time.
+		// (this will only be a false negative if the event is dispatched multiple times and
+		// the fallback document listener isn't reached in between, but that's super rare)
+		var handler_idx = path.indexOf(handler_element);
+		if (handler_idx === -1) {
+			// handle_idx can theoretically be -1 (happened in some JSDOM testing scenarios with an event listener on the window object)
+			// so guard against that, too, and assume that everything was handled at this point.
+			return;
+		}
+
+		if (at_idx <= handler_idx) {
+			path_idx = at_idx;
+		}
+	}
+
+	current_target = /** @type {Element} */ (path[path_idx] || event.target);
+	// there can only be one delegated event per element, and we either already handled the current target,
+	// or this is the very first target in the chain which has a non-delegated listener, in which case it's safe
+	// to handle a possible delegated event on it later (through the root delegation listener for example).
+	if (current_target === handler_element) return;
+
+	// Proxy currentTarget to correct target
+	define_property(event, 'currentTarget', {
+		configurable: true,
+		get() {
+			return current_target || owner_document;
+		}
+	});
+
+	// This started because of Chromium issue https://chromestatus.com/feature/5128696823545856,
+	// where removal or moving of the DOM can cause sync `blur` events to fire, which can cause logic
+	// to run inside the current `active_reaction`, which isn't what we want at all. However, on reflection,
+	// it's probably best that all events handled by Svelte have this behaviour, as we don't really want
+	// an event handler to run in the context of another reaction or effect.
+	var previous_reaction = active_reaction;
+	var previous_effect = active_effect;
+	set_active_reaction(null);
+	set_active_effect(null);
+
+	try {
+		/**
+		 * @type {unknown}
+		 */
+		var throw_error;
+		/**
+		 * @type {unknown[]}
+		 */
+		var other_errors = [];
+
+		while (current_target !== null) {
+			if (current_target === handler_element) break;
+
+			try {
+				// @ts-expect-error
+				var delegated = current_target[event_symbol]?.[event_name];
+
+				if (
+					delegated != null &&
+					(!(/** @type {any} */ (current_target).disabled) ||
+						// DOM could've been updated already by the time this is reached, so we check this as well
+						// -> the target could not have been disabled because it emits the event in the first place
+						event.target === current_target)
+				) {
+					delegated.call(current_target, event);
+				}
+			} catch (error) {
+				if (throw_error) {
+					other_errors.push(error);
+				} else {
+					throw_error = error;
+				}
+			}
+			if (event.cancelBubble) break;
+
+			path_idx++;
+			current_target = path_idx < path.length ? /** @type {Element} */ (path[path_idx]) : null;
+		}
+
+		if (throw_error) {
+			for (let error of other_errors) {
+				// Throw the rest of the errors, one-by-one on a microtask
+				queueMicrotask(() => {
+					throw error;
+				});
+			}
+			throw throw_error;
+		}
+	} finally {
+		// @ts-expect-error is used above
+		event[event_symbol] = handler_element;
+		// @ts-ignore remove proxy on currentTarget
+		delete event.currentTarget;
+		set_active_reaction(previous_reaction);
+		set_active_effect(previous_effect);
+	}
+}
+
+const policy =
+	// We gotta write it like this because after downleveling the pure comment may end up in the wrong location
+	globalThis?.window?.trustedTypes &&
+	/* @__PURE__ */ globalThis.window.trustedTypes.createPolicy('svelte-trusted-html', {
+		/** @param {string} html */
+		createHTML: (html) => {
+			return html;
+		}
+	});
+
+/** @param {string} html */
+function create_trusted_html(html) {
+	return /** @type {string} */ (policy?.createHTML(html) ?? html);
+}
+
+/**
+ * @param {string} html
+ */
+function create_fragment_from_html(html) {
+	var elem = create_element('template');
+	elem.innerHTML = create_trusted_html(html.replaceAll('<!>', '<!---->')); // XHTML compliance
+	return elem.content;
+}
+
+/** @import { Effect, EffectNodes, TemplateNode } from '#client' */
+/** @import { TemplateStructure } from './types' */
+
+/**
+ * @param {TemplateNode} start
+ * @param {TemplateNode | null} end
+ */
+function assign_nodes(start, end) {
+	var effect = /** @type {Effect} */ (active_effect);
+	if (effect.nodes === null) {
+		effect.nodes = { start, end, a: null, t: null };
+	}
+}
+
+/**
+ * @param {string} content
+ * @param {number} flags
+ * @returns {() => Node | Node[]}
+ */
+/*#__NO_SIDE_EFFECTS__*/
+function from_html(content, flags) {
+	var use_import_node = (flags & TEMPLATE_USE_IMPORT_NODE) !== 0;
+
+	/** @type {Node} */
+	var node;
+
+	/**
+	 * Whether or not the first item is a text/element node. If not, we need to
+	 * create an additional comment node to act as `effect.nodes.start`
+	 */
+	var has_start = !content.startsWith('<!>');
+
+	return () => {
+
+		if (node === undefined) {
+			node = create_fragment_from_html(has_start ? content : '<!>' + content);
+			node = /** @type {TemplateNode} */ (get_first_child(node));
+		}
+
+		var clone = /** @type {TemplateNode} */ (
+			use_import_node || is_firefox ? document.importNode(node, true) : node.cloneNode(true)
+		);
+
+		{
+			assign_nodes(clone, clone);
+		}
+
+		return clone;
+	};
+}
+
+/**
+ * @param {string} content
+ * @param {number} flags
+ * @param {'svg' | 'math'} ns
+ * @returns {() => Node | Node[]}
+ */
+/*#__NO_SIDE_EFFECTS__*/
+function from_namespace(content, flags, ns = 'svg') {
+	/**
+	 * Whether or not the first item is a text/element node. If not, we need to
+	 * create an additional comment node to act as `effect.nodes.start`
+	 */
+	var has_start = !content.startsWith('<!>');
+	var wrapped = `<${ns}>${has_start ? content : '<!>' + content}</${ns}>`;
+
+	/** @type {Element | DocumentFragment} */
+	var node;
+
+	return () => {
+
+		if (!node) {
+			var fragment = /** @type {DocumentFragment} */ (create_fragment_from_html(wrapped));
+			var root = /** @type {Element} */ (get_first_child(fragment));
+
+			{
+				node = /** @type {Element} */ (get_first_child(root));
+			}
+		}
+
+		var clone = /** @type {TemplateNode} */ (node.cloneNode(true));
+
+		{
+			assign_nodes(clone, clone);
+		}
+
+		return clone;
+	};
+}
+
+/**
+ * @param {string} content
+ * @param {number} flags
+ */
+/*#__NO_SIDE_EFFECTS__*/
+function from_svg(content, flags) {
+	return from_namespace(content, flags, 'svg');
+}
+
+/**
+ * @returns {TemplateNode | DocumentFragment}
+ */
+function comment() {
+
+	var frag = document.createDocumentFragment();
+	var start = document.createComment('');
+	var anchor = create_text();
+	frag.append(start, anchor);
+
+	assign_nodes(start, anchor);
+
+	return frag;
+}
+
+/**
+ * Assign the created (or in hydration mode, traversed) dom elements to the current block
+ * and insert the elements into the dom (in client mode).
+ * @param {Text | Comment | Element} anchor
+ * @param {DocumentFragment | Element} dom
+ */
+function append(anchor, dom) {
+
+	if (anchor === null) {
+		// edge case — void `<svelte:element>` with content
+		return;
+	}
+
+	anchor.before(/** @type {Node} */ (dom));
+}
+
+/**
+ * @param {string} name
+ */
+function is_capture_event(name) {
+	return name.endsWith('capture') && name !== 'gotpointercapture' && name !== 'lostpointercapture';
+}
+
+/** List of Element events that will be delegated */
+const DELEGATED_EVENTS = [
+	'beforeinput',
+	'click',
+	'change',
+	'dblclick',
+	'contextmenu',
+	'focusin',
+	'focusout',
+	'input',
+	'keydown',
+	'keyup',
+	'mousedown',
+	'mousemove',
+	'mouseout',
+	'mouseover',
+	'mouseup',
+	'pointerdown',
+	'pointermove',
+	'pointerout',
+	'pointerover',
+	'pointerup',
+	'touchend',
+	'touchmove',
+	'touchstart'
+];
+
+/**
+ * Returns `true` if `event_name` is a delegated event
+ * @param {string} event_name
+ */
+function can_delegate_event(event_name) {
+	return DELEGATED_EVENTS.includes(event_name);
+}
+
+/**
+ * @type {Record<string, string>}
+ * List of attribute names that should be aliased to their property names
+ * because they behave differently between setting them as an attribute and
+ * setting them as a property.
+ */
+const ATTRIBUTE_ALIASES = {
+	// no `class: 'className'` because we handle that separately
+	formnovalidate: 'formNoValidate',
+	ismap: 'isMap',
+	nomodule: 'noModule',
+	playsinline: 'playsInline',
+	readonly: 'readOnly',
+	defaultvalue: 'defaultValue',
+	defaultchecked: 'defaultChecked',
+	srcobject: 'srcObject',
+	novalidate: 'noValidate',
+	allowfullscreen: 'allowFullscreen',
+	disablepictureinpicture: 'disablePictureInPicture',
+	disableremoteplayback: 'disableRemotePlayback'
+};
+
+/**
+ * @param {string} name
+ */
+function normalize_attribute(name) {
+	name = name.toLowerCase();
+	return ATTRIBUTE_ALIASES[name] ?? name;
+}
+
+/** @import { ComponentContext, Effect, EffectNodes, TemplateNode } from '#client' */
+/** @import { Component, ComponentType, SvelteComponent, MountOptions } from '../../index.js' */
+
+/**
+ * @param {Element} text
+ * @param {string} value
+ * @returns {void}
+ */
+function set_text(text, value) {
+	// For objects, we apply string coercion (which might make things like $state array references in the template reactive) before diffing
+	var str = value == null ? '' : typeof value === 'object' ? `${value}` : value;
+	// prettier-ignore
+	if (str !== (/** @type {any} */ (text)[TEXT_CACHE] ??= text.nodeValue)) {
+		/** @type {any} */ (text)[TEXT_CACHE] = str;
+		text.nodeValue = `${str}`;
+	}
+}
+
+/** @import { Effect, TemplateNode } from '#client' */
+
+/**
+ * @typedef {{ effect: Effect, fragment: DocumentFragment }} Branch
+ */
+
+/**
+ * @template Key
+ */
+class BranchManager {
+	/** @type {TemplateNode} */
+	anchor;
+
+	/** @type {Map<Batch, Key>} */
+	#batches = new Map();
+
+	/**
+	 * Map of keys to effects that are currently rendered in the DOM.
+	 * These effects are visible and actively part of the document tree.
+	 * Example:
+	 * ```
+	 * {#if condition}
+	 * 	foo
+	 * {:else}
+	 * 	bar
+	 * {/if}
+	 * ```
+	 * Can result in the entries `true->Effect` and `false->Effect`
+	 * @type {Map<Key, Effect>}
+	 */
+	#onscreen = new Map();
+
+	/**
+	 * Similar to #onscreen with respect to the keys, but contains branches that are not yet
+	 * in the DOM, because their insertion is deferred.
+	 * @type {Map<Key, Branch>}
+	 */
+	#offscreen = new Map();
+
+	/**
+	 * Keys of effects that are currently outroing
+	 * @type {Set<Key>}
+	 */
+	#outroing = new Set();
+
+	/**
+	 * Whether to pause (i.e. outro) on change, or destroy immediately.
+	 * This is necessary for `<svelte:element>`
+	 */
+	#transition = true;
+
+	/**
+	 * @param {TemplateNode} anchor
+	 * @param {boolean} transition
+	 */
+	constructor(anchor, transition = true) {
+		this.anchor = anchor;
+		this.#transition = transition;
+	}
+
+	/**
+	 * @param {Batch} batch
+	 */
+	#commit = (batch) => {
+		// if this batch was made obsolete, bail
+		if (!this.#batches.has(batch)) return;
+
+		var key = /** @type {Key} */ (this.#batches.get(batch));
+
+		var onscreen = this.#onscreen.get(key);
+
+		if (onscreen) {
+			// effect is already in the DOM — abort any current outro
+			resume_effect(onscreen);
+			this.#outroing.delete(key);
+		} else {
+			// effect is currently offscreen. put it in the DOM
+			var offscreen = this.#offscreen.get(key);
+
+			if (offscreen) {
+				// effect could have been outro'ed before through a prior batch — resume if necessary
+				resume_effect(offscreen.effect);
+				this.#onscreen.set(key, offscreen.effect);
+				this.#offscreen.delete(key);
+
+				// remove the anchor...
+				/** @type {TemplateNode} */ (offscreen.fragment.lastChild).remove();
+
+				// ...and append the fragment
+				this.anchor.before(offscreen.fragment);
+				onscreen = offscreen.effect;
+			}
+		}
+
+		for (const [b, k] of this.#batches) {
+			this.#batches.delete(b);
+
+			if (b === batch) {
+				// keep values for newer batches
+				break;
+			}
+
+			const offscreen = this.#offscreen.get(k);
+
+			if (offscreen) {
+				// for older batches, destroy offscreen effects
+				// as they will never be committed
+				destroy_effect(offscreen.effect);
+				this.#offscreen.delete(k);
+			}
+		}
+
+		// outro/destroy all onscreen effects...
+		for (const [k, effect] of this.#onscreen) {
+			// ...except the one that was just committed
+			//    or those that are already outroing (else the transition is aborted and the effect destroyed right away)
+			if (k === key || this.#outroing.has(k)) continue;
+
+			const on_destroy = () => {
+				const keys = Array.from(this.#batches.values());
+
+				if (keys.includes(k)) {
+					// keep the effect offscreen, as another batch will need it
+					var fragment = document.createDocumentFragment();
+					move_effect(effect, fragment);
+
+					fragment.append(create_text()); // TODO can we avoid this?
+
+					this.#offscreen.set(k, { effect, fragment });
+				} else {
+					destroy_effect(effect);
+				}
+
+				this.#outroing.delete(k);
+				this.#onscreen.delete(k);
+			};
+
+			if (this.#transition || !onscreen) {
+				this.#outroing.add(k);
+				pause_effect(effect, on_destroy, false);
+			} else {
+				on_destroy();
+			}
 		}
 	};
-}
 
-function instance$5($$self, $$props, $$invalidate) {
-	let { $$slots: slots = {}, $$scope } = $$props;
-	
-	let { metadata } = $$props;
+	/**
+	 * @param {Batch} batch
+	 */
+	#discard = (batch) => {
+		this.#batches.delete(batch);
 
-	$$self.$$set = $$props => {
-		if ("metadata" in $$props) $$invalidate(0, metadata = $$props.metadata);
-		if ("$$scope" in $$props) $$invalidate(1, $$scope = $$props.$$scope);
+		const keys = Array.from(this.#batches.values());
+
+		for (const [k, branch] of this.#offscreen) {
+			if (!keys.includes(k)) {
+				destroy_effect(branch.effect);
+				this.#offscreen.delete(k);
+			}
+		}
 	};
 
-	return [metadata, $$scope, slots];
+	/**
+	 *
+	 * @param {any} key
+	 * @param {null | ((target: TemplateNode) => void)} fn
+	 */
+	ensure(key, fn) {
+		var batch = /** @type {Batch} */ (current_batch);
+		var defer = should_defer_append();
+
+		if (fn && !this.#onscreen.has(key) && !this.#offscreen.has(key)) {
+			if (defer) {
+				var fragment = document.createDocumentFragment();
+				var target = create_text();
+
+				fragment.append(target);
+
+				this.#offscreen.set(key, {
+					effect: branch(() => fn(target)),
+					fragment
+				});
+			} else {
+				this.#onscreen.set(
+					key,
+					branch(() => fn(this.anchor))
+				);
+			}
+		}
+
+		this.#batches.set(batch, key);
+
+		if (defer) {
+			for (const [k, effect] of this.#onscreen) {
+				if (k === key) {
+					batch.unskip_effect(effect);
+				} else {
+					batch.skip_effect(effect);
+				}
+			}
+
+			for (const [k, branch] of this.#offscreen) {
+				if (k === key) {
+					batch.unskip_effect(branch.effect);
+				} else {
+					batch.skip_effect(branch.effect);
+				}
+			}
+
+			batch.oncommit(this.#commit);
+			batch.ondiscard(this.#discard);
+		} else {
+
+			this.#commit(batch);
+		}
+	}
 }
 
-class MetadataResolver extends SvelteComponent {
-	constructor(options) {
-		super();
-		init(this, options, instance$5, create_fragment$5, not_equal, { metadata: 0 });
+/** @import { Source, TemplateNode } from '#client' */
+
+const PENDING = 0;
+const THEN = 1;
+const CATCH = 2;
+
+/** @typedef {typeof PENDING | typeof THEN | typeof CATCH} AwaitState */
+
+/**
+ * @template V
+ * @param {TemplateNode} node
+ * @param {(() => any)} get_input
+ * @param {null | ((anchor: Node) => void)} pending_fn
+ * @param {null | ((anchor: Node, value: Source<V>) => void)} then_fn
+ * @param {null | ((anchor: Node, error: unknown) => void)} catch_fn
+ * @returns {void}
+ */
+function await_block(node, get_input, pending_fn, then_fn, catch_fn) {
+
+	var runes = is_runes();
+
+	var v = /** @type {V} */ (UNINITIALIZED);
+	var value = runes ? source(v) : mutable_source(v, false, false);
+	var error = runes ? source(v) : mutable_source(v, false, false);
+
+	var branches = new BranchManager(node);
+
+	block(() => {
+		var batch = /** @type {Batch} */ (current_batch);
+		var input = get_input();
+
+		var destroyed = false;
+
+		if (is_promise(input)) {
+			var restore = capture();
+			var resolved = false;
+
+			/**
+			 * @param {() => void} fn
+			 */
+			const resolve = (fn) => {
+				if (destroyed) return;
+
+				resolved = true;
+				// We don't want to restore the previous batch here; {#await} blocks don't follow the async logic
+				// we have elsewhere, instead pending/resolve/fail states are each their own batch so to speak.
+				restore(false);
+				// ...but it might still be set here. That means a `save(...)` has restored it — but that batch will
+				// likely already have been committed by the time it resolves, and this resolve should be processed
+				// in a separate batch. We're not using batch.deactivate()/activate() above because get_input()
+				// could write to sources, which would then incorrectly create a new batch or could mess with
+				// async_derived expecting a current_batch to exist.
+				if (current_batch === batch) {
+					batch.deactivate();
+				}
+				// Make sure we have a batch, since the branch manager expects one to exist
+				Batch.ensure();
+
+				try {
+					fn();
+				} finally {
+					unset_context(false);
+
+					// without this, the DOM does not update until two ticks after the promise
+					// resolves, which is unexpected behaviour (and somewhat irksome to test)
+					if (!is_flushing_sync) flushSync();
+				}
+			};
+
+			input.then(
+				(v) => {
+					resolve(() => {
+						internal_set(value, v);
+						branches.ensure(THEN, then_fn && ((target) => then_fn(target, value)));
+					});
+				},
+				(e) => {
+					resolve(() => {
+						internal_set(error, e);
+						branches.ensure(CATCH, catch_fn && ((target) => catch_fn(target, error)));
+
+						if (!catch_fn) {
+							// Rethrow the error if no catch block exists
+							throw error.v;
+						}
+					});
+				}
+			);
+
+			{
+				// Wait a microtask before checking if we should show the pending state as
+				// the promise might have resolved by then
+				queue_micro_task(() => {
+					if (!resolved) {
+						resolve(() => {
+							branches.ensure(PENDING, pending_fn);
+						});
+					}
+				});
+			}
+		} else {
+			internal_set(value, input);
+			branches.ensure(THEN, then_fn && ((target) => then_fn(target, value)));
+		}
+
+		return () => {
+			destroyed = true;
+		};
+	});
+}
+
+/** @import { TemplateNode } from '#client' */
+
+/**
+ * @param {TemplateNode} node
+ * @param {(branch: (fn: (anchor: Node) => void, key?: number | false) => void) => void} fn
+ * @param {boolean} [elseif] True if this is an `{:else if ...}` block rather than an `{#if ...}`, as that affects which transitions are considered 'local'
+ * @returns {void}
+ */
+function if_block(node, fn, elseif = false) {
+
+	var branches = new BranchManager(node);
+	var flags = elseif ? EFFECT_TRANSPARENT : 0;
+
+	/**
+	 * @param {number | false} key
+	 * @param {null | ((anchor: Node) => void)} fn
+	 */
+	function update_branch(key, fn) {
+
+		branches.ensure(key, fn);
 	}
+
+	block(() => {
+		var has_branch = false;
+
+		fn((fn, key = 0) => {
+			has_branch = true;
+			update_branch(key, fn);
+		});
+
+		if (!has_branch) {
+			update_branch(-1, null);
+		}
+	}, flags);
+}
+
+/** @import { EachItem, EachOutroGroup, EachState, Effect, EffectNodes, MaybeSource, Source, TemplateNode, TransitionManager, Value } from '#client' */
+/** @import { Batch } from '../../reactivity/batch.js'; */
+
+// When making substantive changes to this file, validate them with the each block stress test:
+// https://svelte.dev/playground/1972b2cf46564476ad8c8c6405b23b7b
+// This test also exists in this repo, as `packages/svelte/tests/manual/each-stress-test`
+
+/**
+ * @param {any} _
+ * @param {number} i
+ */
+function index(_, i) {
+	return i;
+}
+
+/**
+ * Pause multiple effects simultaneously, and coordinate their
+ * subsequent destruction. Used in each blocks
+ * @param {EachState} state
+ * @param {Effect[]} to_destroy
+ * @param {null | Node} controlled_anchor
+ */
+function pause_effects(state, to_destroy, controlled_anchor) {
+	/** @type {TransitionManager[]} */
+	var transitions = [];
+	var length = to_destroy.length;
+
+	/** @type {EachOutroGroup} */
+	var group;
+	var remaining = to_destroy.length;
+
+	for (var i = 0; i < length; i++) {
+		let effect = to_destroy[i];
+
+		pause_effect(
+			effect,
+			() => {
+				if (group) {
+					group.pending.delete(effect);
+					group.done.add(effect);
+
+					if (group.pending.size === 0) {
+						var groups = /** @type {Set<EachOutroGroup>} */ (state.outrogroups);
+
+						destroy_effects(state, array_from(group.done));
+						groups.delete(group);
+
+						if (groups.size === 0) {
+							state.outrogroups = null;
+						}
+					}
+				} else {
+					remaining -= 1;
+				}
+			},
+			false
+		);
+	}
+
+	if (remaining === 0) {
+		// If we're in a controlled each block (i.e. the block is the only child of an
+		// element), and we are removing all items, _and_ there are no out transitions,
+		// we can use the fast path — emptying the element and replacing the anchor
+		var fast_path = transitions.length === 0 && controlled_anchor !== null;
+
+		if (fast_path) {
+			var anchor = /** @type {Element} */ (controlled_anchor);
+			var parent_node = /** @type {Element} */ (anchor.parentNode);
+
+			clear_text_content(parent_node);
+			parent_node.append(anchor);
+
+			state.items.clear();
+		}
+
+		destroy_effects(state, to_destroy, !fast_path);
+	} else {
+		group = {
+			pending: new Set(to_destroy),
+			done: new Set()
+		};
+
+		(state.outrogroups ??= new Set()).add(group);
+	}
+}
+
+/**
+ * @param {EachState} state
+ * @param {Effect[]} to_destroy
+ * @param {boolean} remove_dom
+ */
+function destroy_effects(state, to_destroy, remove_dom = true) {
+	/** @type {Set<Effect> | undefined} */
+	var preserved_effects;
+
+	// The loop-in-a-loop isn't ideal, but we should only hit this in relatively rare cases
+	if (state.pending.size > 0) {
+		preserved_effects = new Set();
+
+		for (const keys of state.pending.values()) {
+			for (const key of keys) {
+				preserved_effects.add(/** @type {EachItem} */ (state.items.get(key)).e);
+			}
+		}
+	}
+
+	for (var i = 0; i < to_destroy.length; i++) {
+		var e = to_destroy[i];
+
+		if (preserved_effects?.has(e)) {
+			e.f |= EFFECT_OFFSCREEN;
+
+			const fragment = document.createDocumentFragment();
+			move_effect(e, fragment);
+		} else {
+			destroy_effect(to_destroy[i], remove_dom);
+		}
+	}
+}
+
+/** @type {TemplateNode} */
+var offscreen_anchor;
+
+/**
+ * @template V
+ * @param {Element | Comment} node The next sibling node, or the parent node if this is a 'controlled' block
+ * @param {number} flags
+ * @param {() => V[]} get_collection
+ * @param {(value: V, index: number) => any} get_key
+ * @param {(anchor: Node, item: MaybeSource<V>, index: MaybeSource<number>) => void} render_fn
+ * @param {null | ((anchor: Node) => void)} fallback_fn
+ * @returns {void}
+ */
+function each(node, flags, get_collection, get_key, render_fn, fallback_fn = null) {
+	var anchor = node;
+
+	/** @type {Map<any, EachItem>} */
+	var items = new Map();
+
+	var is_controlled = (flags & EACH_IS_CONTROLLED) !== 0;
+
+	if (is_controlled) {
+		var parent_node = /** @type {Element} */ (node);
+
+		anchor = parent_node.appendChild(create_text());
+	}
+
+	/** @type {Effect | null} */
+	var fallback = null;
+
+	// TODO: ideally we could use derived for runes mode but because of the ability
+	// to use a store which can be mutated, we can't do that here as mutating a store
+	// will still result in the collection array being the same from the store
+	var each_array = derived_safe_equal(() => {
+		var collection = get_collection();
+
+		return /** @type {V[]} */ (
+			is_array(collection) ? collection : collection == null ? [] : array_from(collection)
+		);
+	});
+
+	/** @type {V[]} */
+	var array;
+
+	/** @type {Map<Batch, Set<any>>} */
+	var pending = new Map();
+
+	var first_run = true;
+
+	/**
+	 * @param {Batch} batch
+	 */
+	function commit(batch) {
+		if ((state.effect.f & DESTROYED) !== 0) {
+			return;
+		}
+
+		state.pending.delete(batch);
+
+		state.fallback = fallback;
+		reconcile(state, array, anchor, flags, get_key);
+
+		if (fallback !== null) {
+			if (array.length === 0) {
+				if ((fallback.f & EFFECT_OFFSCREEN) === 0) {
+					resume_effect(fallback);
+				} else {
+					fallback.f ^= EFFECT_OFFSCREEN;
+					move(fallback, null, anchor);
+				}
+			} else {
+				pause_effect(fallback, () => {
+					// TODO only null out if no pending batch needs it,
+					// otherwise re-add `fallback.fragment` and move the
+					// effect into it
+					fallback = null;
+				});
+			}
+		}
+	}
+
+	/**
+	 * @param {Batch} batch
+	 */
+	function discard(batch) {
+		state.pending.delete(batch);
+	}
+
+	var effect = block(() => {
+		array = /** @type {V[]} */ (get(each_array));
+		var length = array.length;
+
+		var keys = new Set();
+		var batch = /** @type {Batch} */ (current_batch);
+		var defer = should_defer_append();
+
+		for (var index = 0; index < length; index += 1) {
+
+			var value = array[index];
+			var key = get_key(value, index);
+
+			var item = first_run ? null : items.get(key);
+
+			if (item) {
+				// update before reconciliation, to trigger any async updates
+				if (item.v) internal_set(item.v, value);
+				if (item.i) internal_set(item.i, index);
+
+				if (defer) {
+					batch.unskip_effect(item.e);
+				}
+			} else {
+				item = create_item(
+					items,
+					first_run ? anchor : (offscreen_anchor ??= create_text()),
+					value,
+					key,
+					index,
+					render_fn,
+					flags,
+					get_collection
+				);
+
+				if (!first_run) {
+					item.e.f |= EFFECT_OFFSCREEN;
+				}
+
+				items.set(key, item);
+			}
+
+			keys.add(key);
+		}
+
+		if (length === 0 && fallback_fn && !fallback) {
+			if (first_run) {
+				fallback = branch(() => fallback_fn(anchor));
+			} else {
+				fallback = branch(() => fallback_fn((offscreen_anchor ??= create_text())));
+				fallback.f |= EFFECT_OFFSCREEN;
+			}
+		}
+
+		if (length > keys.size) {
+			{
+				// in prod, the additional information isn't printed, so don't bother computing it
+				each_key_duplicate();
+			}
+		}
+
+		if (!first_run) {
+			pending.set(batch, keys);
+
+			if (defer) {
+				for (const [key, item] of items) {
+					if (!keys.has(key)) {
+						batch.skip_effect(item.e);
+					}
+				}
+
+				batch.oncommit(commit);
+				batch.ondiscard(discard);
+			} else {
+				commit(batch);
+			}
+		}
+
+		// When we mount the each block for the first time, the collection won't be
+		// connected to this effect as the effect hasn't finished running yet and its deps
+		// won't be assigned. However, it's possible that when reconciling the each block
+		// that a mutation occurred and it's made the collection MAYBE_DIRTY, so reading the
+		// collection again can provide consistency to the reactive graph again as the deriveds
+		// will now be `CLEAN`.
+		get(each_array);
+	});
+
+	/** @type {EachState} */
+	var state = { effect, items, pending, outrogroups: null, fallback };
+
+	first_run = false;
+}
+
+/**
+ * Skip past any non-branch effects (which could be created with `createSubscriber`, for example) to find the next branch effect
+ * @param {Effect | null} effect
+ * @returns {Effect | null}
+ */
+function skip_to_branch(effect) {
+	while (effect !== null && (effect.f & BRANCH_EFFECT) === 0) {
+		effect = effect.next;
+	}
+	return effect;
+}
+
+/**
+ * Add, remove, or reorder items output by an each block as its input changes
+ * @template V
+ * @param {EachState} state
+ * @param {Array<V>} array
+ * @param {Element | Comment | Text} anchor
+ * @param {number} flags
+ * @param {(value: V, index: number) => any} get_key
+ * @returns {void}
+ */
+function reconcile(state, array, anchor, flags, get_key) {
+	var is_animated = (flags & EACH_IS_ANIMATED) !== 0;
+
+	var length = array.length;
+	var items = state.items;
+	var current = skip_to_branch(state.effect.first);
+
+	/** @type {undefined | Set<Effect>} */
+	var seen;
+
+	/** @type {Effect | null} */
+	var prev = null;
+
+	/** @type {undefined | Set<Effect>} */
+	var to_animate;
+
+	/** @type {Effect[]} */
+	var matched = [];
+
+	/** @type {Effect[]} */
+	var stashed = [];
+
+	/** @type {V} */
+	var value;
+
+	/** @type {any} */
+	var key;
+
+	/** @type {Effect | undefined} */
+	var effect;
+
+	/** @type {number} */
+	var i;
+
+	if (is_animated) {
+		for (i = 0; i < length; i += 1) {
+			value = array[i];
+			key = get_key(value, i);
+			effect = /** @type {EachItem} */ (items.get(key)).e;
+
+			// offscreen == coming in now, no animation in that case,
+			// else this would happen https://github.com/sveltejs/svelte/issues/17181
+			if ((effect.f & EFFECT_OFFSCREEN) === 0) {
+				effect.nodes?.a?.measure();
+				(to_animate ??= new Set()).add(effect);
+			}
+		}
+	}
+
+	for (i = 0; i < length; i += 1) {
+		value = array[i];
+		key = get_key(value, i);
+
+		effect = /** @type {EachItem} */ (items.get(key)).e;
+
+		if (state.outrogroups !== null) {
+			for (const group of state.outrogroups) {
+				group.pending.delete(effect);
+				group.done.delete(effect);
+			}
+		}
+
+		if ((effect.f & INERT) !== 0) {
+			resume_effect(effect);
+			if (is_animated) {
+				effect.nodes?.a?.unfix();
+				(to_animate ??= new Set()).delete(effect);
+			}
+		}
+
+		if ((effect.f & EFFECT_OFFSCREEN) !== 0) {
+			effect.f ^= EFFECT_OFFSCREEN;
+
+			if (effect === current) {
+				move(effect, null, anchor);
+			} else {
+				var next = prev ? prev.next : current;
+
+				if (effect === state.effect.last) {
+					state.effect.last = effect.prev;
+				}
+
+				if (effect.prev) effect.prev.next = effect.next;
+				if (effect.next) effect.next.prev = effect.prev;
+				link(state, prev, effect);
+				link(state, effect, next);
+
+				move(effect, next, anchor);
+				prev = effect;
+
+				matched = [];
+				stashed = [];
+
+				current = skip_to_branch(prev.next);
+				continue;
+			}
+		}
+
+		if (effect !== current) {
+			if (seen !== undefined && seen.has(effect)) {
+				if (matched.length < stashed.length) {
+					// more efficient to move later items to the front
+					var start = stashed[0];
+					var j;
+
+					prev = start.prev;
+
+					var a = matched[0];
+					var b = matched[matched.length - 1];
+
+					for (j = 0; j < matched.length; j += 1) {
+						move(matched[j], start, anchor);
+					}
+
+					for (j = 0; j < stashed.length; j += 1) {
+						seen.delete(stashed[j]);
+					}
+
+					link(state, a.prev, b.next);
+					link(state, prev, a);
+					link(state, b, start);
+
+					current = start;
+					prev = b;
+					i -= 1;
+
+					matched = [];
+					stashed = [];
+				} else {
+					// more efficient to move earlier items to the back
+					seen.delete(effect);
+					move(effect, current, anchor);
+
+					link(state, effect.prev, effect.next);
+					link(state, effect, prev === null ? state.effect.first : prev.next);
+					link(state, prev, effect);
+
+					prev = effect;
+				}
+
+				continue;
+			}
+
+			matched = [];
+			stashed = [];
+
+			while (current !== null && current !== effect) {
+				(seen ??= new Set()).add(current);
+				stashed.push(current);
+				current = skip_to_branch(current.next);
+			}
+
+			if (current === null) {
+				continue;
+			}
+		}
+
+		if ((effect.f & EFFECT_OFFSCREEN) === 0) {
+			matched.push(effect);
+		}
+
+		prev = effect;
+		current = skip_to_branch(effect.next);
+	}
+
+	if (state.outrogroups !== null) {
+		for (const group of state.outrogroups) {
+			if (group.pending.size === 0) {
+				destroy_effects(state, array_from(group.done));
+				state.outrogroups?.delete(group);
+			}
+		}
+
+		if (state.outrogroups.size === 0) {
+			state.outrogroups = null;
+		}
+	}
+
+	if (current !== null || seen !== undefined) {
+		/** @type {Effect[]} */
+		var to_destroy = [];
+
+		if (seen !== undefined) {
+			for (effect of seen) {
+				if ((effect.f & INERT) === 0) {
+					to_destroy.push(effect);
+				}
+			}
+		}
+
+		while (current !== null) {
+			// If the each block isn't inert, then inert effects are currently outroing and will be removed once the transition is finished
+			if ((current.f & INERT) === 0 && current !== state.fallback) {
+				to_destroy.push(current);
+			}
+
+			current = skip_to_branch(current.next);
+		}
+
+		var destroy_length = to_destroy.length;
+
+		if (destroy_length > 0) {
+			var controlled_anchor = (flags & EACH_IS_CONTROLLED) !== 0 && length === 0 ? anchor : null;
+
+			if (is_animated) {
+				for (i = 0; i < destroy_length; i += 1) {
+					to_destroy[i].nodes?.a?.measure();
+				}
+
+				for (i = 0; i < destroy_length; i += 1) {
+					to_destroy[i].nodes?.a?.fix();
+				}
+			}
+
+			pause_effects(state, to_destroy, controlled_anchor);
+		}
+	}
+
+	if (is_animated) {
+		queue_micro_task(() => {
+			if (to_animate === undefined) return;
+			for (effect of to_animate) {
+				effect.nodes?.a?.apply();
+			}
+		});
+	}
+}
+
+/**
+ * @template V
+ * @param {Map<any, EachItem>} items
+ * @param {Node} anchor
+ * @param {V} value
+ * @param {unknown} key
+ * @param {number} index
+ * @param {(anchor: Node, item: V | Source<V>, index: number | Value<number>, collection: () => V[]) => void} render_fn
+ * @param {number} flags
+ * @param {() => V[]} get_collection
+ * @returns {EachItem}
+ */
+function create_item(items, anchor, value, key, index, render_fn, flags, get_collection) {
+	var v =
+		(flags & EACH_ITEM_REACTIVE) !== 0
+			? (flags & EACH_ITEM_IMMUTABLE) === 0
+				? mutable_source(value, false, false)
+				: source(value)
+			: null;
+
+	var i = (flags & EACH_INDEX_REACTIVE) !== 0 ? source(index) : null;
+
+	return {
+		v,
+		i,
+		e: branch(() => {
+			render_fn(anchor, v ?? value, i ?? index, get_collection);
+
+			return () => {
+				items.delete(key);
+			};
+		})
+	};
+}
+
+/**
+ * @param {Effect} effect
+ * @param {Effect | null} next
+ * @param {Text | Element | Comment} anchor
+ */
+function move(effect, next, anchor) {
+	if (!effect.nodes) return;
+
+	var node = effect.nodes.start;
+	var end = effect.nodes.end;
+
+	var dest =
+		next && (next.f & EFFECT_OFFSCREEN) === 0
+			? /** @type {EffectNodes} */ (next.nodes).start
+			: anchor;
+
+	while (node !== null) {
+		var next_node = /** @type {TemplateNode} */ (get_next_sibling(node));
+		dest.before(node);
+
+		if (node === end) {
+			return;
+		}
+
+		node = next_node;
+	}
+}
+
+/**
+ * @param {EachState} state
+ * @param {Effect | null} prev
+ * @param {Effect | null} next
+ */
+function link(state, prev, next) {
+	if (prev === null) {
+		state.effect.first = next;
+	} else {
+		prev.next = next;
+	}
+
+	if (next === null) {
+		state.effect.last = prev;
+	} else {
+		next.prev = prev;
+	}
+}
+
+/**
+ * @param {Comment} anchor
+ * @param {Record<string, any>} $$props
+ * @param {string} name
+ * @param {Record<string, unknown>} slot_props
+ * @param {null | ((anchor: Comment) => void)} fallback_fn
+ */
+function slot(anchor, $$props, name, slot_props, fallback_fn) {
+
+	var slot_fn = $$props.$$slots?.[name];
+	// Interop: Can use snippets to fill slots
+	var is_interop = false;
+	if (slot_fn === true) {
+		slot_fn = $$props['children' ];
+		is_interop = true;
+	}
+
+	if (slot_fn === undefined) ; else {
+		slot_fn(anchor, is_interop ? () => slot_props : slot_props);
+	}
+}
+
+/**
+ * @param {Node} anchor
+ * @param {{ hash: string, code: string }} css
+ */
+function append_styles$1(anchor, css) {
+	// Use `queue_micro_task` to ensure `anchor` is in the DOM, otherwise getRootNode() will yield wrong results
+	effect(() => {
+		var root = anchor.getRootNode();
+
+		var target = /** @type {ShadowRoot} */ (root).host
+			? /** @type {ShadowRoot} */ (root)
+			: /** @type {Document} */ (root).head ?? /** @type {Document} */ (root.ownerDocument).head;
+
+		// Always querying the DOM is roughly the same perf as additionally checking for presence in a map first assuming
+		// that you'll get cache hits half of the time, so we just always query the dom for simplicity and code savings.
+		if (!target.querySelector('#' + css.hash)) {
+			const style = create_element('style');
+			style.id = css.hash;
+			style.textContent = css.code;
+
+			target.appendChild(style);
+		}
+	});
+}
+
+/** @import { Effect } from '#client' */
+
+// TODO in 6.0 or 7.0, when we remove legacy mode, we can simplify this by
+// getting rid of the block/branch stuff and just letting the effect rip.
+// see https://github.com/sveltejs/svelte/pull/15962
+
+/**
+ * @param {Element} node
+ * @param {() => (node: Element) => void} get_fn
+ */
+function attach(node, get_fn) {
+	/** @type {false | undefined | ((node: Element) => void)} */
+	var fn = undefined;
+
+	/** @type {Effect | null} */
+	var e;
+
+	managed(() => {
+		if (fn !== (fn = get_fn())) {
+			if (e) {
+				destroy_effect(e);
+				e = null;
+			}
+
+			if (fn) {
+				e = branch(() => {
+					effect(() => /** @type {(node: Element) => void} */ (fn)(node));
+				});
+			}
+		}
+	});
+}
+
+function r(e){var t,f,n="";if("string"==typeof e||"number"==typeof e)n+=e;else if("object"==typeof e)if(Array.isArray(e)){var o=e.length;for(t=0;t<o;t++)e[t]&&(f=r(e[t]))&&(n&&(n+=" "),n+=f);}else for(f in e)e[f]&&(n&&(n+=" "),n+=f);return n}function clsx$1(){for(var e,t,f=0,n="",o=arguments.length;f<o;f++)(e=arguments[f])&&(t=r(e))&&(n&&(n+=" "),n+=t);return n}
+
+/**
+ * Small wrapper around clsx to preserve Svelte's (weird) handling of falsy values.
+ * TODO Svelte 6 revisit this, and likely turn all falsy values into the empty string (what clsx also does)
+ * @param  {any} value
+ */
+function clsx(value) {
+	if (typeof value === 'object') {
+		return clsx$1(value);
+	} else {
+		return value ?? '';
+	}
+}
+
+const whitespace = [...' \t\n\r\f\u00a0\u000b\ufeff'];
+
+/**
+ * @param {any} value
+ * @param {string | null} [hash]
+ * @param {Record<string, boolean>} [directives]
+ * @returns {string | null}
+ */
+function to_class(value, hash, directives) {
+	var classname = value == null ? '' : '' + value;
+
+	if (hash) {
+		classname = classname ? classname + ' ' + hash : hash;
+	}
+
+	if (directives) {
+		for (var key of Object.keys(directives)) {
+			if (directives[key]) {
+				classname = classname ? classname + ' ' + key : key;
+			} else if (classname.length) {
+				var len = key.length;
+				var a = 0;
+
+				while ((a = classname.indexOf(key, a)) >= 0) {
+					var b = a + len;
+
+					if (
+						(a === 0 || whitespace.includes(classname[a - 1])) &&
+						(b === classname.length || whitespace.includes(classname[b]))
+					) {
+						classname = (a === 0 ? '' : classname.substring(0, a)) + classname.substring(b + 1);
+					} else {
+						a = b;
+					}
+				}
+			}
+		}
+	}
+
+	return classname === '' ? null : classname;
+}
+
+/**
+ *
+ * @param {Record<string,any>} styles
+ * @param {boolean} important
+ */
+function append_styles(styles, important = false) {
+	var separator = important ? ' !important;' : ';';
+	var css = '';
+
+	for (var key of Object.keys(styles)) {
+		var value = styles[key];
+		if (value != null && value !== '') {
+			css += ' ' + key + ': ' + value + separator;
+		}
+	}
+
+	return css;
+}
+
+/**
+ * @param {string} name
+ * @returns {string}
+ */
+function to_css_name(name) {
+	if (name[0] !== '-' || name[1] !== '-') {
+		return name.toLowerCase();
+	}
+	return name;
+}
+
+/**
+ * @param {any} value
+ * @param {Record<string, any> | [Record<string, any>, Record<string, any>]} [styles]
+ * @returns {string | null}
+ */
+function to_style(value, styles) {
+	if (styles) {
+		var new_style = '';
+
+		/** @type {Record<string,any> | undefined} */
+		var normal_styles;
+
+		/** @type {Record<string,any> | undefined} */
+		var important_styles;
+
+		if (Array.isArray(styles)) {
+			normal_styles = styles[0];
+			important_styles = styles[1];
+		} else {
+			normal_styles = styles;
+		}
+
+		if (value) {
+			value = String(value)
+				.replaceAll(/\s*\/\*.*?\*\/\s*/g, '')
+				.trim();
+
+			/** @type {boolean | '"' | "'"} */
+			var in_str = false;
+			var in_apo = 0;
+			var in_comment = false;
+
+			var reserved_names = [];
+
+			if (normal_styles) {
+				reserved_names.push(...Object.keys(normal_styles).map(to_css_name));
+			}
+			if (important_styles) {
+				reserved_names.push(...Object.keys(important_styles).map(to_css_name));
+			}
+
+			var start_index = 0;
+			var name_index = -1;
+
+			const len = value.length;
+			for (var i = 0; i < len; i++) {
+				var c = value[i];
+
+				if (in_comment) {
+					if (c === '/' && value[i - 1] === '*') {
+						in_comment = false;
+					}
+				} else if (in_str) {
+					if (in_str === c) {
+						in_str = false;
+					}
+				} else if (c === '/' && value[i + 1] === '*') {
+					in_comment = true;
+				} else if (c === '"' || c === "'") {
+					in_str = c;
+				} else if (c === '(') {
+					in_apo++;
+				} else if (c === ')') {
+					in_apo--;
+				}
+
+				if (!in_comment && in_str === false && in_apo === 0) {
+					if (c === ':' && name_index === -1) {
+						name_index = i;
+					} else if (c === ';' || i === len - 1) {
+						if (name_index !== -1) {
+							var name = to_css_name(value.substring(start_index, name_index).trim());
+
+							if (!reserved_names.includes(name)) {
+								if (c !== ';') {
+									i++;
+								}
+
+								var property = value.substring(start_index, i).trim();
+								new_style += ' ' + property + ';';
+							}
+						}
+
+						start_index = i + 1;
+						name_index = -1;
+					}
+				}
+			}
+		}
+
+		if (normal_styles) {
+			new_style += append_styles(normal_styles);
+		}
+
+		if (important_styles) {
+			new_style += append_styles(important_styles, true);
+		}
+
+		new_style = new_style.trim();
+		return new_style === '' ? null : new_style;
+	}
+
+	return value == null ? null : String(value);
+}
+
+/**
+ * @param {Element} dom
+ * @param {boolean | number} is_html
+ * @param {string | null} value
+ * @param {string} [hash]
+ * @param {Record<string, any>} [prev_classes]
+ * @param {Record<string, any>} [next_classes]
+ * @returns {Record<string, boolean> | undefined}
+ */
+function set_class(dom, is_html, value, hash, prev_classes, next_classes) {
+	var prev = /** @type {any} */ (dom)[CLASS_CACHE];
+
+	if (
+		prev !== value ||
+		prev === undefined // for edge case of `class={undefined}`
+	) {
+		var next_class_name = to_class(value, hash, next_classes);
+
+		{
+			// Removing the attribute when the value is only an empty string causes
+			// performance issues vs simply making the className an empty string. So
+			// we should only remove the class if the value is nullish
+			// and there no hash/directives :
+			if (next_class_name == null) {
+				dom.removeAttribute('class');
+			} else if (is_html) {
+				dom.className = next_class_name;
+			} else {
+				dom.setAttribute('class', next_class_name);
+			}
+		}
+
+		/** @type {any} */ (dom)[CLASS_CACHE] = value;
+	} else if (next_classes && prev_classes !== next_classes) {
+		for (var key in next_classes) {
+			var is_present = !!next_classes[key];
+
+			if (prev_classes == null || is_present !== !!prev_classes[key]) {
+				dom.classList.toggle(key, is_present);
+			}
+		}
+	}
+
+	return next_classes;
+}
+
+/**
+ * @param {Element & ElementCSSInlineStyle} dom
+ * @param {Record<string, any>} prev
+ * @param {Record<string, any>} next
+ * @param {string} [priority]
+ */
+function update_styles(dom, prev = {}, next, priority) {
+	for (var key in next) {
+		var value = next[key];
+
+		if (prev[key] !== value) {
+			if (next[key] == null) {
+				dom.style.removeProperty(key);
+			} else {
+				dom.style.setProperty(key, value, priority);
+			}
+		}
+	}
+}
+
+/**
+ * @param {Element & ElementCSSInlineStyle} dom
+ * @param {string | null} value
+ * @param {Record<string, any> | [Record<string, any>, Record<string, any>]} [prev_styles]
+ * @param {Record<string, any> | [Record<string, any>, Record<string, any>]} [next_styles]
+ */
+function set_style(dom, value, prev_styles, next_styles) {
+	var prev = /** @type {any} */ (dom)[STYLE_CACHE];
+
+	if (prev !== value) {
+		var next_style_attr = to_style(value, next_styles);
+
+		{
+			if (next_style_attr == null) {
+				dom.removeAttribute('style');
+			} else {
+				dom.style.cssText = next_style_attr;
+			}
+		}
+
+		/** @type {any} */ (dom)[STYLE_CACHE] = value;
+	} else if (next_styles) {
+		if (Array.isArray(next_styles)) {
+			update_styles(dom, prev_styles?.[0], next_styles[0]);
+			update_styles(dom, prev_styles?.[1], next_styles[1], 'important');
+		} else {
+			update_styles(dom, prev_styles, next_styles);
+		}
+	}
+
+	return next_styles;
+}
+
+/**
+ * Selects the correct option(s) (depending on whether this is a multiple select)
+ * @template V
+ * @param {HTMLSelectElement} select
+ * @param {V} value
+ * @param {boolean} mounting
+ */
+function select_option(select, value, mounting = false) {
+	if (select.multiple) {
+		// If value is null or undefined, keep the selection as is
+		if (value == undefined) {
+			return;
+		}
+
+		// If not an array, warn and keep the selection as is
+		if (!is_array(value)) {
+			return select_multiple_invalid_value();
+		}
+
+		// Otherwise, update the selection
+		for (var option of select.options) {
+			option.selected = value.includes(get_option_value(option));
+		}
+
+		return;
+	}
+
+	for (option of select.options) {
+		var option_value = get_option_value(option);
+		if (is(option_value, value)) {
+			option.selected = true;
+			return;
+		}
+	}
+
+	if (!mounting || value !== undefined) {
+		select.selectedIndex = -1; // no option should be selected
+	}
+}
+
+/**
+ * Selects the correct option(s) if `value` is given,
+ * and then sets up a mutation observer to sync the
+ * current selection to the dom when it changes. Such
+ * changes could for example occur when options are
+ * inside an `#each` block.
+ * @param {HTMLSelectElement} select
+ */
+function init_select(select) {
+	var observer = new MutationObserver(() => {
+		// @ts-ignore
+		select_option(select, select.__value);
+		// Deliberately don't update the potential binding value,
+		// the model should be preserved unless explicitly changed
+	});
+
+	observer.observe(select, {
+		// Listen to option element changes
+		childList: true,
+		subtree: true, // because of <optgroup>
+		// Listen to option element value attribute changes
+		// (doesn't get notified of select value changes,
+		// because that property is not reflected as an attribute)
+		attributes: true,
+		attributeFilter: ['value']
+	});
+
+	teardown(() => {
+		observer.disconnect();
+	});
+}
+
+/** @param {HTMLOptionElement} option */
+function get_option_value(option) {
+	// __value only exists if the <option> has a value attribute
+	if ('__value' in option) {
+		return option.__value;
+	} else {
+		return option.value;
+	}
+}
+
+/** @import { Blocker, Effect } from '#client' */
+
+const CLASS = Symbol('class');
+const STYLE = Symbol('style');
+
+const IS_CUSTOM_ELEMENT = Symbol('is custom element');
+const IS_HTML = Symbol('is html');
+const INPUT_TAG = IS_XHTML ? 'input' : 'INPUT';
+const OPTION_TAG = IS_XHTML ? 'option' : 'OPTION';
+const SELECT_TAG = IS_XHTML ? 'select' : 'SELECT';
+
+/**
+ * Sets the `selected` attribute on an `option` element.
+ * Not set through the property because that doesn't reflect to the DOM,
+ * which means it wouldn't be taken into account when a form is reset.
+ * @param {HTMLOptionElement} element
+ * @param {boolean} selected
+ */
+function set_selected(element, selected) {
+	if (selected) {
+		// The selected option could've changed via user selection, and
+		// setting the value without this check would set it back.
+		if (!element.hasAttribute('selected')) {
+			element.setAttribute('selected', '');
+		}
+	} else {
+		element.removeAttribute('selected');
+	}
+}
+
+/**
+ * @param {Element} element
+ * @param {string} attribute
+ * @param {string | null} value
+ * @param {boolean} [skip_warning]
+ */
+function set_attribute(element, attribute, value, skip_warning) {
+	var attributes = get_attributes(element);
+
+	if (attributes[attribute] === (attributes[attribute] = value)) return;
+
+	if (attribute === 'loading') {
+		// @ts-expect-error
+		element[LOADING_ATTR_SYMBOL] = value;
+	}
+
+	if (value == null) {
+		element.removeAttribute(attribute);
+	} else if (typeof value !== 'string' && get_setters(element).includes(attribute)) {
+		// @ts-ignore
+		element[attribute] = value;
+	} else {
+		element.setAttribute(attribute, value);
+	}
+}
+
+/**
+ * Spreads attributes onto a DOM element, taking into account the currently set attributes
+ * @param {Element & ElementCSSInlineStyle} element
+ * @param {Record<string | symbol, any> | undefined} prev
+ * @param {Record<string | symbol, any>} next New attributes - this function mutates this object
+ * @param {string} [css_hash]
+ * @param {boolean} [should_remove_defaults]
+ * @param {boolean} [skip_warning]
+ * @returns {Record<string, any>}
+ */
+function set_attributes(
+	element,
+	prev,
+	next,
+	css_hash,
+	should_remove_defaults = false,
+	skip_warning = false
+) {
+
+	var attributes = get_attributes(element);
+
+	var is_custom_element = attributes[IS_CUSTOM_ELEMENT];
+	var preserve_attribute_case = !attributes[IS_HTML];
+
+	var current = prev || {};
+	var is_option_element = element.nodeName === OPTION_TAG;
+
+	for (var key in prev) {
+		if (!(key in next)) {
+			next[key] = null;
+		}
+	}
+
+	if (next.class) {
+		next.class = clsx(next.class);
+	} else {
+		next.class = null; /* force call to set_class() */
+	}
+
+	if (next[STYLE]) {
+		next.style ??= null; /* force call to set_style() */
+	}
+
+	var setters = get_setters(element);
+
+	if (element.nodeName === INPUT_TAG && 'type' in next && ('value' in next || '__value' in next)) {
+		var type = next.type;
+
+		if (type !== current.type || (type === undefined && element.hasAttribute('type'))) {
+			current.type = type;
+			set_attribute(element, 'type', type);
+		}
+	}
+
+	// since key is captured we use const
+	for (const key in next) {
+		// let instead of var because referenced in a closure
+		let value = next[key];
+
+		// Up here because we want to do this for the initial value, too, even if it's undefined,
+		// and this wouldn't be reached in case of undefined because of the equality check below
+		if (is_option_element && key === 'value' && value == null) {
+			// The <option> element is a special case because removing the value attribute means
+			// the value is set to the text content of the option element, and setting the value
+			// to null or undefined means the value is set to the string "null" or "undefined".
+			// To align with how we handle this case in non-spread-scenarios, this logic is needed.
+			// There's a super-edge-case bug here that is left in in favor of smaller code size:
+			// Because of the "set missing props to null" logic above, we can't differentiate
+			// between a missing value and an explicitly set value of null or undefined. That means
+			// that once set, the value attribute of an <option> element can't be removed. This is
+			// a very rare edge case, and removing the attribute altogether isn't possible either
+			// for the <option value={undefined}> case, so we're not losing any functionality here.
+			// @ts-ignore
+			element.value = element.__value = '';
+			current[key] = value;
+			continue;
+		}
+
+		if (key === 'class') {
+			var is_html = element.namespaceURI === 'http://www.w3.org/1999/xhtml';
+			set_class(element, is_html, value, css_hash, prev?.[CLASS], next[CLASS]);
+			current[key] = value;
+			current[CLASS] = next[CLASS];
+			continue;
+		}
+
+		if (key === 'style') {
+			set_style(element, value, prev?.[STYLE], next[STYLE]);
+			current[key] = value;
+			current[STYLE] = next[STYLE];
+			continue;
+		}
+
+		var prev_value = current[key];
+
+		// Skip if value is unchanged, unless it's `undefined` and the element still has the attribute
+		if (value === prev_value && !(value === undefined && element.hasAttribute(key))) {
+			continue;
+		}
+
+		current[key] = value;
+
+		var prefix = key[0] + key[1]; // this is faster than key.slice(0, 2)
+		if (prefix === '$$') continue;
+
+		if (prefix === 'on') {
+			/** @type {{ capture?: true }} */
+			const opts = {};
+			const event_handle_key = '$$' + key;
+			let event_name = key.slice(2);
+			var is_delegated = can_delegate_event(event_name);
+
+			if (is_capture_event(event_name)) {
+				event_name = event_name.slice(0, -7);
+				opts.capture = true;
+			}
+
+			if (!is_delegated && prev_value) {
+				// Listening to same event but different handler -> our handle function below takes care of this
+				// If we were to remove and add listeners in this case, it could happen that the event is "swallowed"
+				// (the browser seems to not know yet that a new one exists now) and doesn't reach the handler
+				// https://github.com/sveltejs/svelte/issues/11903
+				if (value != null) continue;
+
+				element.removeEventListener(event_name, current[event_handle_key], opts);
+				current[event_handle_key] = null;
+			}
+
+			if (is_delegated) {
+				delegated(event_name, element, value);
+				delegate([event_name]);
+			} else if (value != null) {
+				/**
+				 * @this {any}
+				 * @param {Event} evt
+				 */
+				function handle(evt) {
+					current[key].call(this, evt);
+				}
+
+				current[event_handle_key] = create_event(event_name, element, handle, opts);
+			}
+		} else if (key === 'style') {
+			// avoid using the setter
+			set_attribute(element, key, value);
+		} else if (key === 'autofocus') {
+			autofocus(/** @type {HTMLElement} */ (element), Boolean(value));
+		} else if (!is_custom_element && (key === '__value' || (key === 'value' && value != null))) {
+			// @ts-ignore We're not running this for custom elements because __value is actually
+			// how Lit stores the current value on the element, and messing with that would break things.
+			element.value = element.__value = value;
+		} else if (key === 'selected' && is_option_element) {
+			set_selected(/** @type {HTMLOptionElement} */ (element), value);
+		} else {
+			var name = key;
+			if (!preserve_attribute_case) {
+				name = normalize_attribute(name);
+			}
+
+			var is_default = name === 'defaultValue' || name === 'defaultChecked';
+
+			if (value == null && !is_custom_element && !is_default) {
+				attributes[key] = null;
+
+				if (name === 'value' || name === 'checked') {
+					// removing value/checked also removes defaultValue/defaultChecked — preserve
+					let input = /** @type {HTMLInputElement} */ (element);
+					const use_default = prev === undefined;
+					if (name === 'value') {
+						let previous = input.defaultValue;
+						input.removeAttribute(name);
+						input.defaultValue = previous;
+						// @ts-ignore
+						input.value = input.__value = use_default ? previous : null;
+					} else {
+						let previous = input.defaultChecked;
+						input.removeAttribute(name);
+						input.defaultChecked = previous;
+						input.checked = use_default ? previous : false;
+					}
+				} else {
+					element.removeAttribute(key);
+				}
+			} else if (
+				is_default ||
+				(setters.includes(name) && (is_custom_element || typeof value !== 'string'))
+			) {
+				// @ts-ignore
+				element[name] = value;
+				// remove it from attributes's cache
+				if (name in attributes) attributes[name] = UNINITIALIZED;
+			} else if (typeof value !== 'function') {
+				set_attribute(element, name, value);
+			}
+		}
+	}
+
+	return current;
+}
+
+/**
+ * @param {Element & ElementCSSInlineStyle} element
+ * @param {(...expressions: any) => Record<string | symbol, any>} fn
+ * @param {Array<() => any>} sync
+ * @param {Array<() => Promise<any>>} async
+ * @param {Blocker[]} blockers
+ * @param {string} [css_hash]
+ * @param {boolean} [should_remove_defaults]
+ * @param {boolean} [skip_warning]
+ */
+function attribute_effect(
+	element,
+	fn,
+	sync = [],
+	async = [],
+	blockers = [],
+	css_hash,
+	should_remove_defaults = false,
+	skip_warning = false
+) {
+	flatten(blockers, sync, async, (values) => {
+		/** @type {Record<string | symbol, any> | undefined} */
+		var prev = undefined;
+
+		/** @type {Record<symbol, Effect>} */
+		var effects = {};
+
+		var is_select = element.nodeName === SELECT_TAG;
+		var inited = false;
+
+		managed(() => {
+			var next = fn(...values.map(get));
+			/** @type {Record<string | symbol, any>} */
+			var current = set_attributes(
+				element,
+				prev,
+				next,
+				css_hash,
+				should_remove_defaults,
+				skip_warning
+			);
+
+			if (inited && is_select && 'value' in next) {
+				select_option(/** @type {HTMLSelectElement} */ (element), next.value);
+			}
+
+			for (let symbol of Object.getOwnPropertySymbols(effects)) {
+				if (!next[symbol]) destroy_effect(effects[symbol]);
+			}
+
+			for (let symbol of Object.getOwnPropertySymbols(next)) {
+				var n = next[symbol];
+
+				if (symbol.description === ATTACHMENT_KEY && (!prev || n !== prev[symbol])) {
+					if (effects[symbol]) destroy_effect(effects[symbol]);
+					effects[symbol] = branch(() => attach(element, () => n));
+				}
+
+				current[symbol] = n;
+			}
+
+			prev = current;
+		});
+
+		if (is_select) {
+			var select = /** @type {HTMLSelectElement} */ (element);
+
+			effect(() => {
+				select_option(select, /** @type {Record<string | symbol, any>} */ (prev).value, true);
+				init_select(select);
+			});
+		}
+
+		inited = true;
+	});
+}
+
+/**
+ *
+ * @param {Element} element
+ */
+function get_attributes(element) {
+	return /** @type {Record<string | symbol, unknown>} **/ (
+		/** @type {any} */ (element)[ATTRIBUTES_CACHE] ??= {
+			[IS_CUSTOM_ELEMENT]: element.nodeName.includes('-'),
+			[IS_HTML]: element.namespaceURI === NAMESPACE_HTML
+		}
+	);
+}
+
+/** @type {Map<string, string[]>} */
+var setters_cache = new Map();
+
+/** @param {Element} element */
+function get_setters(element) {
+	var cache_key = element.getAttribute('is') || element.nodeName;
+	var setters = setters_cache.get(cache_key);
+	if (setters) return setters;
+	setters_cache.set(cache_key, (setters = []));
+
+	var descriptors;
+	var proto = element; // In the case of custom elements there might be setters on the instance
+	var element_proto = Element.prototype;
+
+	// Stop at Element, from there on there's only unnecessary (and dangerous, like innerHTML) setters we're not interested in
+	// Do not use constructor.name here as that's unreliable in some browser environments
+	while (element_proto !== proto) {
+		descriptors = get_descriptors(proto);
+
+		for (var key in descriptors) {
+			if (
+				descriptors[key].set &&
+				// better safe than sorry, we don't want spread attributes to mess with HTML content
+				key !== 'innerHTML' &&
+				key !== 'textContent' &&
+				key !== 'innerText'
+			) {
+				setters.push(key);
+			}
+		}
+
+		proto = get_prototype_of(proto);
+	}
+
+	return setters;
+}
+
+/**
+ * Makes an `export`ed (non-prop) variable available on the `$$props` object
+ * so that consumers can do `bind:x` on the component.
+ * @template V
+ * @param {Record<string, unknown>} props
+ * @param {string} prop
+ * @param {V} value
+ * @returns {void}
+ */
+function bind_prop(props, prop, value) {
+	var desc = get_descriptor(props, prop);
+
+	if (desc && desc.set) {
+		props[prop] = value;
+		teardown(() => {
+			props[prop] = null;
+		});
+	}
+}
+
+/** @import { ComponentContextLegacy } from '#client' */
+
+/**
+ * Legacy-mode only: Call `onMount` callbacks and set up `beforeUpdate`/`afterUpdate` effects
+ * @param {boolean} [immutable]
+ */
+function init(immutable = false) {
+	const context = /** @type {ComponentContextLegacy} */ (component_context);
+
+	const callbacks = context.l.u;
+	if (!callbacks) return;
+
+	let props = () => deep_read_state(context.s);
+
+	if (immutable) {
+		let version = 0;
+		let prev = /** @type {Record<string, any>} */ ({});
+
+		// In legacy immutable mode, before/afterUpdate only fire if the object identity of a prop changes
+		const d = derived(() => {
+			let changed = false;
+			const props = context.s;
+			for (const key in props) {
+				if (props[key] !== prev[key]) {
+					prev[key] = props[key];
+					changed = true;
+				}
+			}
+			if (changed) version++;
+			return version;
+		});
+
+		props = () => get(d);
+	}
+
+	// beforeUpdate
+	if (callbacks.b.length) {
+		user_pre_effect(() => {
+			observe_all(context, props);
+			run_all(callbacks.b);
+		});
+	}
+
+	// onMount (must run before afterUpdate)
+	user_effect(() => {
+		const fns = untrack(() => callbacks.m.map(run));
+		return () => {
+			for (const fn of fns) {
+				if (typeof fn === 'function') {
+					fn();
+				}
+			}
+		};
+	});
+
+	// afterUpdate
+	if (callbacks.a.length) {
+		user_effect(() => {
+			observe_all(context, props);
+			run_all(callbacks.a);
+		});
+	}
+}
+
+/**
+ * Invoke the getter of all signals associated with a component
+ * so they can be registered to the effect this function is called in.
+ * @param {ComponentContextLegacy} context
+ * @param {(() => void)} props
+ */
+function observe_all(context, props) {
+	if (context.l.s) {
+		for (const signal of context.l.s) get(signal);
+	}
+
+	props();
+}
+
+/** @import { Derived, Effect, Source } from './types.js' */
+
+/**
+ * The proxy handler for spread props. Handles the incoming array of props
+ * that looks like `() => { dynamic: props }, { static: prop }, ..` and wraps
+ * them so that the whole thing is passed to the component as the `$$props` argument.
+ * @type {ProxyHandler<{ props: Array<Record<string | symbol, unknown> | (() => Record<string | symbol, unknown>)> }>}}
+ */
+const spread_props_handler = {
+	get(target, key) {
+		let i = target.props.length;
+		while (i--) {
+			let p = target.props[i];
+			if (is_function(p)) p = p();
+			if (typeof p === 'object' && p !== null && key in p) return p[key];
+		}
+	},
+	set(target, key, value) {
+		let i = target.props.length;
+		while (i--) {
+			let p = target.props[i];
+			if (is_function(p)) p = p();
+			const desc = get_descriptor(p, key);
+			if (desc && desc.set) {
+				desc.set(value);
+				return true;
+			}
+		}
+		return false;
+	},
+	getOwnPropertyDescriptor(target, key) {
+		let i = target.props.length;
+		while (i--) {
+			let p = target.props[i];
+			if (is_function(p)) p = p();
+			if (typeof p === 'object' && p !== null && key in p) {
+				const descriptor = get_descriptor(p, key);
+				if (descriptor && !descriptor.configurable) {
+					// Prevent a "Non-configurability Report Error": The target is an array, it does
+					// not actually contain this property. If it is now described as non-configurable,
+					// the proxy throws a validation error. Setting it to true avoids that.
+					descriptor.configurable = true;
+				}
+				return descriptor;
+			}
+		}
+	},
+	has(target, key) {
+		// To prevent a false positive `is_entry_props` in the `prop` function
+		if (key === STATE_SYMBOL || key === LEGACY_PROPS) return false;
+
+		for (let p of target.props) {
+			if (is_function(p)) p = p();
+			if (p != null && key in p) return true;
+		}
+
+		return false;
+	},
+	ownKeys(target) {
+		/** @type {Array<string | symbol>} */
+		const keys = [];
+
+		for (let p of target.props) {
+			if (is_function(p)) p = p();
+			if (!p) continue;
+
+			for (const key in p) {
+				if (!keys.includes(key)) keys.push(key);
+			}
+
+			for (const key of Object.getOwnPropertySymbols(p)) {
+				if (!keys.includes(key)) keys.push(key);
+			}
+		}
+
+		return keys;
+	}
+};
+
+/**
+ * @param {Array<Record<string, unknown> | (() => Record<string, unknown>)>} props
+ * @returns {any}
+ */
+function spread_props(...props) {
+	return new Proxy({ props }, spread_props_handler);
+}
+
+/**
+ * This function is responsible for synchronizing a possibly bound prop with the inner component state.
+ * It is used whenever the compiler sees that the component writes to the prop, or when it has a default prop_value.
+ * @template V
+ * @param {Record<string, unknown>} props
+ * @param {string} key
+ * @param {number} flags
+ * @param {V | (() => V)} [fallback]
+ * @returns {(() => V | ((arg: V) => V) | ((arg: V, mutation: boolean) => V))}
+ */
+function prop(props, key, flags, fallback) {
+	var runes = !legacy_mode_flag || (flags & PROPS_IS_RUNES) !== 0;
+	var bindable = (flags & PROPS_IS_BINDABLE) !== 0;
+	var lazy = (flags & PROPS_IS_LAZY_INITIAL) !== 0;
+
+	var fallback_value = /** @type {V} */ (fallback);
+	var fallback_dirty = true;
+	var fallback_signal = /** @type {Derived<V> | undefined} */ (undefined);
+
+	var get_fallback = () => {
+		if (lazy && runes) {
+			fallback_signal ??= derived(/** @type {() => V} */ (fallback));
+			return get(fallback_signal);
+		}
+
+		if (fallback_dirty) {
+			fallback_dirty = false;
+
+			fallback_value = lazy
+				? untrack(/** @type {() => V} */ (fallback))
+				: /** @type {V} */ (fallback);
+		}
+
+		return fallback_value;
+	};
+
+	/** @type {((v: V) => void) | undefined} */
+	let setter;
+
+	if (bindable) {
+		// Can be the case when someone does `mount(Component, props)` with `let props = $state({...})`
+		// or `createClassComponent(Component, props)`
+		var is_entry_props = STATE_SYMBOL in props || LEGACY_PROPS in props;
+
+		setter =
+			get_descriptor(props, key)?.set ??
+			(is_entry_props && key in props ? (v) => (props[key] = v) : undefined);
+	}
+
+	/** @type {V} */
+	var initial_value;
+	var is_store_sub = false;
+
+	if (bindable) {
+		[initial_value, is_store_sub] = capture_store_binding(() => /** @type {V} */ (props[key]));
+	} else {
+		initial_value = /** @type {V} */ (props[key]);
+	}
+
+	if (initial_value === undefined && fallback !== undefined) {
+		initial_value = get_fallback();
+
+		if (setter) {
+			if (runes) props_invalid_value();
+			setter(initial_value);
+		}
+	}
+
+	/** @type {() => V} */
+	var getter;
+
+	if (runes) {
+		getter = () => {
+			var value = /** @type {V} */ (props[key]);
+			if (value === undefined) return get_fallback();
+			fallback_dirty = true;
+			return value;
+		};
+	} else {
+		getter = () => {
+			var value = /** @type {V} */ (props[key]);
+
+			if (value !== undefined) {
+				// in legacy mode, we don't revert to the fallback value
+				// if the prop goes from defined to undefined. The easiest
+				// way to model this is to make the fallback undefined
+				// as soon as the prop has a value
+				fallback_value = /** @type {V} */ (undefined);
+			}
+
+			return value === undefined ? fallback_value : value;
+		};
+	}
+
+	// prop is never written to — we only need a getter
+	if (runes && (flags & PROPS_IS_UPDATED) === 0) {
+		return getter;
+	}
+
+	// prop is written to, but the parent component had `bind:foo` which
+	// means we can just call `$$props.foo = value` directly
+	if (setter) {
+		var legacy_parent = props.$$legacy;
+		return /** @type {() => V} */ (
+			function (/** @type {V} */ value, /** @type {boolean} */ mutation) {
+				if (arguments.length > 0) {
+					// We don't want to notify if the value was mutated and the parent is in runes mode.
+					// In that case the state proxy (if it exists) should take care of the notification.
+					// If the parent is not in runes mode, we need to notify on mutation, too, that the prop
+					// has changed because the parent will not be able to detect the change otherwise.
+					if (!runes || !mutation || legacy_parent || is_store_sub) {
+						/** @type {Function} */ (setter)(mutation ? getter() : value);
+					}
+
+					return value;
+				}
+
+				return getter();
+			}
+		);
+	}
+
+	// Either prop is written to, but there's no binding, which means we
+	// create a derived that we can write to locally.
+	// Or we are in legacy mode where we always create a derived to replicate that
+	// Svelte 4 did not trigger updates when a primitive value was updated to the same value.
+	var overridden = false;
+
+	var d = ((flags & PROPS_IS_IMMUTABLE) !== 0 ? derived : derived_safe_equal)(() => {
+		overridden = false;
+		return getter();
+	});
+
+	// Capture the initial value if it's bindable
+	if (bindable) get(d);
+
+	var parent_effect = /** @type {Effect} */ (active_effect);
+
+	return /** @type {() => V} */ (
+		function (/** @type {any} */ value, /** @type {boolean} */ mutation) {
+			if (arguments.length > 0) {
+				const new_value = mutation ? get(d) : runes && bindable ? proxy(value) : value;
+
+				set(d, new_value);
+				overridden = true;
+
+				if (fallback_value !== undefined) {
+					fallback_value = new_value;
+				}
+
+				return value;
+			}
+
+			// special case — avoid recalculating the derived if we're in a
+			// teardown function and the prop was overridden locally, or the
+			// component was already destroyed (people could access props in a timeout)
+			if ((is_destroying_effect && overridden) || (parent_effect.f & DESTROYED) !== 0) {
+				return d.v;
+			}
+
+			return get(d);
+		}
+	);
+}
+
+var main = {};
+
+var hasRequiredMain;
+
+function requireMain () {
+	if (hasRequiredMain) return main;
+	hasRequiredMain = 1;
+
+	Object.defineProperty(main, '__esModule', { value: true });
+
+	var obsidian = require$$0;
+
+	const DEFAULT_DAILY_NOTE_FORMAT = "YYYY-MM-DD";
+	const DEFAULT_WEEKLY_NOTE_FORMAT = "gggg-[W]ww";
+	const DEFAULT_MONTHLY_NOTE_FORMAT = "YYYY-MM";
+
+	function shouldUsePeriodicNotesSettings(periodicity) {
+	    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+	    const periodicNotes = window.app.plugins.getPlugin("periodic-notes");
+	    return periodicNotes && periodicNotes.settings?.[periodicity]?.enabled;
+	}
+	/**
+	 * Read the user settings for the `daily-notes` plugin
+	 * to keep behavior of creating a new note in-sync.
+	 */
+	function getDailyNoteSettings() {
+	    try {
+	        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+	        const { internalPlugins, plugins } = window.app;
+	        if (shouldUsePeriodicNotesSettings("daily")) {
+	            const { format, folder, template } = plugins.getPlugin("periodic-notes")?.settings?.daily || {};
+	            return {
+	                format: format || DEFAULT_DAILY_NOTE_FORMAT,
+	                folder: folder?.trim() || "",
+	                template: template?.trim() || "",
+	            };
+	        }
+	        const { folder, format, template } = internalPlugins.getPluginById("daily-notes")?.instance?.options || {};
+	        return {
+	            format: format || DEFAULT_DAILY_NOTE_FORMAT,
+	            folder: folder?.trim() || "",
+	            template: template?.trim() || "",
+	        };
+	    }
+	    catch (err) {
+	        console.info("No custom daily note settings found!", err);
+	    }
+	}
+	/**
+	 * Read the user settings for the `weekly-notes` plugin
+	 * to keep behavior of creating a new note in-sync.
+	 */
+	function getWeeklyNoteSettings() {
+	    try {
+	        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+	        const pluginManager = window.app.plugins;
+	        const calendarSettings = pluginManager.getPlugin("calendar")?.options;
+	        const periodicNotesSettings = pluginManager.getPlugin("periodic-notes")
+	            ?.settings?.weekly;
+	        if (shouldUsePeriodicNotesSettings("weekly")) {
+	            return {
+	                format: periodicNotesSettings.format || DEFAULT_WEEKLY_NOTE_FORMAT,
+	                folder: periodicNotesSettings.folder?.trim() || "",
+	                template: periodicNotesSettings.template?.trim() || "",
+	            };
+	        }
+	        const settings = calendarSettings || {};
+	        return {
+	            format: settings.weeklyNoteFormat || DEFAULT_WEEKLY_NOTE_FORMAT,
+	            folder: settings.weeklyNoteFolder?.trim() || "",
+	            template: settings.weeklyNoteTemplate?.trim() || "",
+	        };
+	    }
+	    catch (err) {
+	        console.info("No custom weekly note settings found!", err);
+	    }
+	}
+	/**
+	 * Read the user settings for the `periodic-notes` plugin
+	 * to keep behavior of creating a new note in-sync.
+	 */
+	function getMonthlyNoteSettings() {
+	    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+	    const pluginManager = window.app.plugins;
+	    try {
+	        const settings = (shouldUsePeriodicNotesSettings("monthly") &&
+	            pluginManager.getPlugin("periodic-notes")?.settings?.monthly) ||
+	            {};
+	        return {
+	            format: settings.format || DEFAULT_MONTHLY_NOTE_FORMAT,
+	            folder: settings.folder?.trim() || "",
+	            template: settings.template?.trim() || "",
+	        };
+	    }
+	    catch (err) {
+	        console.info("No custom monthly note settings found!", err);
+	    }
+	}
+
+	/**
+	 * dateUID is a way of weekly identifying daily/weekly/monthly notes.
+	 * They are prefixed with the granularity to avoid ambiguity.
+	 */
+	function getDateUID(date, granularity = "day") {
+	    const ts = date.clone().startOf(granularity).format();
+	    return `${granularity}-${ts}`;
+	}
+	function removeEscapedCharacters(format) {
+	    return format.replace(/\[[^\]]*\]/g, ""); // remove everything within brackets
+	}
+	/**
+	 * XXX: When parsing dates that contain both week numbers and months,
+	 * Moment choses to ignore the week numbers. For the week dateUID, we
+	 * want the opposite behavior. Strip the MMM from the format to patch.
+	 */
+	function isFormatAmbiguous(format, granularity) {
+	    if (granularity === "week") {
+	        const cleanFormat = removeEscapedCharacters(format);
+	        return (/w{1,2}/i.test(cleanFormat) &&
+	            (/M{1,4}/.test(cleanFormat) || /D{1,4}/.test(cleanFormat)));
+	    }
+	    return false;
+	}
+	function getDateFromFile(file, granularity) {
+	    const getSettings = {
+	        day: getDailyNoteSettings,
+	        week: getWeeklyNoteSettings,
+	        month: getMonthlyNoteSettings,
+	    };
+	    const format = getSettings[granularity]().format.split("/").pop();
+	    const noteDate = window.moment(file.basename, format, true);
+	    if (!noteDate.isValid()) {
+	        return null;
+	    }
+	    if (isFormatAmbiguous(format, granularity)) {
+	        if (granularity === "week") {
+	            const cleanFormat = removeEscapedCharacters(format);
+	            if (/w{1,2}/i.test(cleanFormat)) {
+	                return window.moment(file.basename, 
+	                // If format contains week, remove day & month formatting
+	                format.replace(/M{1,4}/g, "").replace(/D{1,4}/g, ""), false);
+	            }
+	        }
+	    }
+	    return noteDate;
+	}
+
+	// Credit: @creationix/path.js
+	function join(...partSegments) {
+	    // Split the inputs into a list of path commands.
+	    let parts = [];
+	    for (let i = 0, l = partSegments.length; i < l; i++) {
+	        parts = parts.concat(partSegments[i].split("/"));
+	    }
+	    // Interpret the path commands to get the new resolved path.
+	    const newParts = [];
+	    for (let i = 0, l = parts.length; i < l; i++) {
+	        const part = parts[i];
+	        // Remove leading and trailing slashes
+	        // Also remove "." segments
+	        if (!part || part === ".")
+	            continue;
+	        // Push new path segments.
+	        else
+	            newParts.push(part);
+	    }
+	    // Preserve the initial slash if there was one.
+	    if (parts[0] === "")
+	        newParts.unshift("");
+	    // Turn back into a single string path.
+	    return newParts.join("/");
+	}
+	async function ensureFolderExists(path) {
+	    const dirs = path.replace(/\\/g, "/").split("/");
+	    dirs.pop(); // remove basename
+	    if (dirs.length) {
+	        const dir = join(...dirs);
+	        if (!window.app.vault.getAbstractFileByPath(dir)) {
+	            await window.app.vault.createFolder(dir);
+	        }
+	    }
+	}
+	async function getNotePath(directory, filename) {
+	    if (!filename.endsWith(".md")) {
+	        filename += ".md";
+	    }
+	    const path = obsidian.normalizePath(join(directory, filename));
+	    await ensureFolderExists(path);
+	    return path;
+	}
+	async function getTemplateInfo(template) {
+	    const { metadataCache, vault } = window.app;
+	    const templatePath = obsidian.normalizePath(template);
+	    if (templatePath === "/") {
+	        return Promise.resolve(["", null]);
+	    }
+	    try {
+	        const templateFile = metadataCache.getFirstLinkpathDest(templatePath, "");
+	        const contents = await vault.cachedRead(templateFile);
+	        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+	        const IFoldInfo = window.app.foldManager.load(templateFile);
+	        return [contents, IFoldInfo];
+	    }
+	    catch (err) {
+	        console.error(`Failed to read the daily note template '${templatePath}'`, err);
+	        new obsidian.Notice("Failed to read the daily note template");
+	        return ["", null];
+	    }
+	}
+
+	class DailyNotesFolderMissingError extends Error {
+	}
+	/**
+	 * This function mimics the behavior of the daily-notes plugin
+	 * so it will replace {{date}}, {{title}}, and {{time}} with the
+	 * formatted timestamp.
+	 *
+	 * Note: it has an added bonus that it's not 'today' specific.
+	 */
+	async function createDailyNote(date) {
+	    const app = window.app;
+	    const { vault } = app;
+	    const moment = window.moment;
+	    const { template, format, folder } = getDailyNoteSettings();
+	    const [templateContents, IFoldInfo] = await getTemplateInfo(template);
+	    const filename = date.format(format);
+	    const normalizedPath = await getNotePath(folder, filename);
+	    try {
+	        const createdFile = await vault.create(normalizedPath, templateContents
+	            .replace(/{{\s*date\s*}}/gi, filename)
+	            .replace(/{{\s*time\s*}}/gi, moment().format("HH:mm"))
+	            .replace(/{{\s*title\s*}}/gi, filename)
+	            .replace(/{{\s*(date|time)\s*(([+-]\d+)([yqmwdhs]))?\s*(:.+?)?}}/gi, (_, _timeOrDate, calc, timeDelta, unit, momentFormat) => {
+	            const now = moment();
+	            const currentDate = date.clone().set({
+	                hour: now.get("hour"),
+	                minute: now.get("minute"),
+	                second: now.get("second"),
+	            });
+	            if (calc) {
+	                currentDate.add(parseInt(timeDelta, 10), unit);
+	            }
+	            if (momentFormat) {
+	                return currentDate.format(momentFormat.substring(1).trim());
+	            }
+	            return currentDate.format(format);
+	        })
+	            .replace(/{{\s*yesterday\s*}}/gi, date.clone().subtract(1, "day").format(format))
+	            .replace(/{{\s*tomorrow\s*}}/gi, date.clone().add(1, "d").format(format)));
+	        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+	        app.foldManager.save(createdFile, IFoldInfo);
+	        return createdFile;
+	    }
+	    catch (err) {
+	        console.error(`Failed to create file: '${normalizedPath}'`, err);
+	        new obsidian.Notice("Unable to create new file.");
+	    }
+	}
+	function getDailyNote(date, dailyNotes) {
+	    return dailyNotes[getDateUID(date, "day")] ?? null;
+	}
+	function getAllDailyNotes() {
+	    /**
+	     * Find all daily notes in the daily note folder
+	     */
+	    const { vault } = window.app;
+	    const { folder } = getDailyNoteSettings();
+	    const dailyNotesFolder = vault.getAbstractFileByPath(obsidian.normalizePath(folder));
+	    if (!dailyNotesFolder) {
+	        throw new DailyNotesFolderMissingError("Failed to find daily notes folder");
+	    }
+	    const dailyNotes = {};
+	    obsidian.Vault.recurseChildren(dailyNotesFolder, (note) => {
+	        if (note instanceof obsidian.TFile) {
+	            const date = getDateFromFile(note, "day");
+	            if (date) {
+	                const dateString = getDateUID(date, "day");
+	                dailyNotes[dateString] = note;
+	            }
+	        }
+	    });
+	    return dailyNotes;
+	}
+
+	class WeeklyNotesFolderMissingError extends Error {
+	}
+	function getDaysOfWeek() {
+	    const { moment } = window;
+	    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+	    let weekStart = moment.localeData()._week.dow;
+	    const daysOfWeek = [
+	        "sunday",
+	        "monday",
+	        "tuesday",
+	        "wednesday",
+	        "thursday",
+	        "friday",
+	        "saturday",
+	    ];
+	    while (weekStart) {
+	        daysOfWeek.push(daysOfWeek.shift());
+	        weekStart--;
+	    }
+	    return daysOfWeek;
+	}
+	function getDayOfWeekNumericalValue(dayOfWeekName) {
+	    return getDaysOfWeek().indexOf(dayOfWeekName.toLowerCase());
+	}
+	async function createWeeklyNote(date) {
+	    const { vault } = window.app;
+	    const { template, format, folder } = getWeeklyNoteSettings();
+	    const [templateContents, IFoldInfo] = await getTemplateInfo(template);
+	    const filename = date.format(format);
+	    const normalizedPath = await getNotePath(folder, filename);
+	    try {
+	        const createdFile = await vault.create(normalizedPath, templateContents
+	            .replace(/{{\s*(date|time)\s*(([+-]\d+)([yqmwdhs]))?\s*(:.+?)?}}/gi, (_, _timeOrDate, calc, timeDelta, unit, momentFormat) => {
+	            const now = window.moment();
+	            const currentDate = date.clone().set({
+	                hour: now.get("hour"),
+	                minute: now.get("minute"),
+	                second: now.get("second"),
+	            });
+	            if (calc) {
+	                currentDate.add(parseInt(timeDelta, 10), unit);
+	            }
+	            if (momentFormat) {
+	                return currentDate.format(momentFormat.substring(1).trim());
+	            }
+	            return currentDate.format(format);
+	        })
+	            .replace(/{{\s*title\s*}}/gi, filename)
+	            .replace(/{{\s*time\s*}}/gi, window.moment().format("HH:mm"))
+	            .replace(/{{\s*(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\s*:(.*?)}}/gi, (_, dayOfWeek, momentFormat) => {
+	            const day = getDayOfWeekNumericalValue(dayOfWeek);
+	            return date.weekday(day).format(momentFormat.trim());
+	        }));
+	        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+	        window.app.foldManager.save(createdFile, IFoldInfo);
+	        return createdFile;
+	    }
+	    catch (err) {
+	        console.error(`Failed to create file: '${normalizedPath}'`, err);
+	        new obsidian.Notice("Unable to create new file.");
+	    }
+	}
+	function getWeeklyNote(date, weeklyNotes) {
+	    return weeklyNotes[getDateUID(date, "week")] ?? null;
+	}
+	function getAllWeeklyNotes() {
+	    const { vault } = window.app;
+	    const { folder } = getWeeklyNoteSettings();
+	    const weeklyNotesFolder = vault.getAbstractFileByPath(obsidian.normalizePath(folder));
+	    if (!weeklyNotesFolder) {
+	        throw new WeeklyNotesFolderMissingError("Failed to find weekly notes folder");
+	    }
+	    const weeklyNotes = {};
+	    obsidian.Vault.recurseChildren(weeklyNotesFolder, (note) => {
+	        if (note instanceof obsidian.TFile) {
+	            const date = getDateFromFile(note, "week");
+	            if (date) {
+	                const dateString = getDateUID(date, "week");
+	                weeklyNotes[dateString] = note;
+	            }
+	        }
+	    });
+	    return weeklyNotes;
+	}
+
+	class MonthlyNotesFolderMissingError extends Error {
+	}
+	/**
+	 * This function mimics the behavior of the daily-notes plugin
+	 * so it will replace {{date}}, {{title}}, and {{time}} with the
+	 * formatted timestamp.
+	 *
+	 * Note: it has an added bonus that it's not 'today' specific.
+	 */
+	async function createMonthlyNote(date) {
+	    const { vault } = window.app;
+	    const { template, format, folder } = getMonthlyNoteSettings();
+	    const [templateContents, IFoldInfo] = await getTemplateInfo(template);
+	    const filename = date.format(format);
+	    const normalizedPath = await getNotePath(folder, filename);
+	    try {
+	        const createdFile = await vault.create(normalizedPath, templateContents
+	            .replace(/{{\s*(date|time)\s*:(.*?)}}/gi, (_, _timeOrDate, momentFormat) => {
+	            const now = window.moment();
+	            return date
+	                .set({
+	                hour: now.get("hour"),
+	                minute: now.get("minute"),
+	                second: now.get("second"),
+	            })
+	                .format(momentFormat.trim());
+	        })
+	            .replace(/{{\s*date\s*}}/gi, filename)
+	            .replace(/{{\s*time\s*}}/gi, window.moment().format("HH:mm"))
+	            .replace(/{{\s*title\s*}}/gi, filename));
+	        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+	        window.app.foldManager.save(createdFile, IFoldInfo);
+	        return createdFile;
+	    }
+	    catch (err) {
+	        console.error(`Failed to create file: '${normalizedPath}'`, err);
+	        new obsidian.Notice("Unable to create new file.");
+	    }
+	}
+	function getMonthlyNote(date, monthlyNotes) {
+	    return monthlyNotes[getDateUID(date, "month")] ?? null;
+	}
+	function getAllMonthlyNotes() {
+	    const { vault } = window.app;
+	    const { folder } = getMonthlyNoteSettings();
+	    const monthlyNotesFolder = vault.getAbstractFileByPath(obsidian.normalizePath(folder));
+	    if (!monthlyNotesFolder) {
+	        throw new MonthlyNotesFolderMissingError("Failed to find monthly notes folder");
+	    }
+	    const monthlyNotes = {};
+	    obsidian.Vault.recurseChildren(monthlyNotesFolder, (note) => {
+	        if (note instanceof obsidian.TFile) {
+	            const date = getDateFromFile(note, "month");
+	            if (date) {
+	                const dateString = getDateUID(date, "month");
+	                monthlyNotes[dateString] = note;
+	            }
+	        }
+	    });
+	    return monthlyNotes;
+	}
+
+	function appHasDailyNotesPluginLoaded() {
+	    const { app } = window;
+	    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+	    const dailyNotesPlugin = app.internalPlugins.plugins["daily-notes"];
+	    if (dailyNotesPlugin && dailyNotesPlugin.enabled) {
+	        return true;
+	    }
+	    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+	    const periodicNotes = app.plugins.getPlugin("periodic-notes");
+	    return periodicNotes && periodicNotes.settings?.daily?.enabled;
+	}
+	/**
+	 * XXX: "Weekly Notes" live in either the Calendar plugin or the periodic-notes plugin.
+	 * Check both until the weekly notes feature is removed from the Calendar plugin.
+	 */
+	function appHasWeeklyNotesPluginLoaded() {
+	    const { app } = window;
+	    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+	    if (app.plugins.getPlugin("calendar")) {
+	        return true;
+	    }
+	    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+	    const periodicNotes = app.plugins.getPlugin("periodic-notes");
+	    return periodicNotes && periodicNotes.settings?.weekly?.enabled;
+	}
+	function appHasMonthlyNotesPluginLoaded() {
+	    const { app } = window;
+	    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+	    const periodicNotes = app.plugins.getPlugin("periodic-notes");
+	    return periodicNotes && periodicNotes.settings?.monthly?.enabled;
+	}
+
+	main.DEFAULT_DAILY_NOTE_FORMAT = DEFAULT_DAILY_NOTE_FORMAT;
+	main.DEFAULT_MONTHLY_NOTE_FORMAT = DEFAULT_MONTHLY_NOTE_FORMAT;
+	main.DEFAULT_WEEKLY_NOTE_FORMAT = DEFAULT_WEEKLY_NOTE_FORMAT;
+	main.appHasDailyNotesPluginLoaded = appHasDailyNotesPluginLoaded;
+	main.appHasMonthlyNotesPluginLoaded = appHasMonthlyNotesPluginLoaded;
+	main.appHasWeeklyNotesPluginLoaded = appHasWeeklyNotesPluginLoaded;
+	main.createDailyNote = createDailyNote;
+	main.createMonthlyNote = createMonthlyNote;
+	main.createWeeklyNote = createWeeklyNote;
+	main.getAllDailyNotes = getAllDailyNotes;
+	main.getAllMonthlyNotes = getAllMonthlyNotes;
+	main.getAllWeeklyNotes = getAllWeeklyNotes;
+	main.getDailyNote = getDailyNote;
+	main.getDailyNoteSettings = getDailyNoteSettings;
+	main.getDateFromFile = getDateFromFile;
+	main.getDateUID = getDateUID;
+	main.getMonthlyNote = getMonthlyNote;
+	main.getMonthlyNoteSettings = getMonthlyNoteSettings;
+	main.getTemplateInfo = getTemplateInfo;
+	main.getWeeklyNote = getWeeklyNote;
+	main.getWeeklyNoteSettings = getWeeklyNoteSettings;
+	return main;
+}
+
+var mainExports = requireMain();
+
+var root$5 = from_svg(`<svg viewBox="0 0 6 6" xmlns="http://www.w3.org/2000/svg"><circle cx="3" cy="3" r="2"></circle></svg>`);
+
+const $$css$5 = {
+	hash: 'svelte-1hjsdde',
+	code: '.dot.svelte-1hjsdde,\n  .hollow.svelte-1hjsdde {display:inline-block;height:6px;width:6px;margin:0 1px;}.filled.svelte-1hjsdde {fill:var(--color-dot);}.active.filled.svelte-1hjsdde {fill:var(--text-on-accent);}.hollow.svelte-1hjsdde {fill:none;stroke:var(--color-dot);}.active.hollow.svelte-1hjsdde {fill:none;stroke:var(--text-on-accent);}'
+};
+
+function Dot($$anchor, $$props) {
+	append_styles$1($$anchor, $$css$5);
+
+	let className = prop($$props, 'className', 8, "");
+	let isFilled = prop($$props, 'isFilled', 8);
+	let isActive = prop($$props, 'isActive', 8);
+	var fragment = comment();
+	var node = first_child(fragment);
+
+	{
+		var consequent = ($$anchor) => {
+			var svg = root$5();
+			let classes;
+
+			template_effect(() => classes = set_class(svg, 0, `dot filled ${className()}`, 'svelte-1hjsdde', classes, { active: isActive() }));
+			append($$anchor, svg);
+		};
+
+		var alternate = ($$anchor) => {
+			var svg_1 = root$5();
+			let classes_1;
+
+			template_effect(() => classes_1 = set_class(svg_1, 0, `hollow ${className()}`, 'svelte-1hjsdde', classes_1, { active: isActive() }));
+			append($$anchor, svg_1);
+		};
+
+		if_block(node, ($$render) => {
+			if (isFilled()) $$render(consequent); else $$render(alternate, -1);
+		});
+	}
+
+	append($$anchor, fragment);
+}
+
+function MetadataResolver($$anchor, $$props) {
+	let metadata = prop($$props, 'metadata', 9);
+	var fragment = comment();
+	var node = first_child(fragment);
+
+	{
+		var consequent = ($$anchor) => {
+			var fragment_1 = comment();
+			var node_1 = first_child(fragment_1);
+
+			await_block(node_1, metadata, null, ($$anchor, resolvedMeta) => {
+				var fragment_2 = comment();
+				var node_2 = first_child(fragment_2);
+
+				slot(
+					node_2,
+					$$props,
+					'default',
+					{
+						get metadata() {
+							return get(resolvedMeta);
+						}
+					});
+
+				append($$anchor, fragment_2);
+			});
+
+			append($$anchor, fragment_1);
+		};
+
+		var alternate = ($$anchor) => {
+			var fragment_3 = comment();
+			var node_3 = first_child(fragment_3);
+
+			slot(node_3, $$props, 'default', { metadata: null });
+			append($$anchor, fragment_3);
+		};
+
+		if_block(node, ($$render) => {
+			if (metadata()) $$render(consequent); else $$render(alternate, -1);
+		});
+	}
+
+	append($$anchor, fragment);
 }
 
 function isMacOS() {
@@ -1028,905 +7453,334 @@ function getMonth(displayedMonth, ..._args) {
     return month;
 }
 
-/* src/components/Day.svelte generated by Svelte v3.35.0 */
+var root$4 = from_html(`<div> <div class="dot-container svelte-1urnk4r"></div></div>`);
+var root_1$2 = from_html(`<td><!></td>`);
 
-function add_css$4() {
-	var style = element("style");
-	style.id = "svelte-q3wqg9-style";
-	style.textContent = ".day.svelte-q3wqg9{background-color:var(--color-background-day);border-radius:4px;color:var(--color-text-day);cursor:pointer;font-size:0.8em;height:100%;padding:4px;position:relative;text-align:center;transition:background-color 0.1s ease-in, color 0.1s ease-in;vertical-align:baseline}.day.svelte-q3wqg9:hover{background-color:var(--interactive-hover)}.day.active.svelte-q3wqg9:hover{background-color:var(--interactive-accent-hover)}.adjacent-month.svelte-q3wqg9{opacity:0.25}.today.svelte-q3wqg9{color:var(--color-text-today)}.day.svelte-q3wqg9:active,.active.svelte-q3wqg9,.active.today.svelte-q3wqg9{color:var(--text-on-accent);background-color:var(--interactive-accent)}.dot-container.svelte-q3wqg9{display:flex;flex-wrap:wrap;justify-content:center;line-height:6px;min-height:6px}";
-	append(document.head, style);
-}
+const $$css$4 = {
+	hash: 'svelte-1urnk4r',
+	code: '.day.svelte-1urnk4r {background-color:var(--color-background-day);border-radius:4px;color:var(--color-text-day);cursor:pointer;font-size:0.8em;height:100%;padding:4px;position:relative;text-align:center;transition:background-color 0.1s ease-in, color 0.1s ease-in;vertical-align:baseline;}.day.svelte-1urnk4r:hover {background-color:var(--interactive-hover);}.day.active.svelte-1urnk4r:hover {background-color:var(--interactive-accent-hover);}.adjacent-month.svelte-1urnk4r {opacity:0.25;}.today.svelte-1urnk4r {color:var(--color-text-today);}.day.svelte-1urnk4r:active,\n  .active.svelte-1urnk4r,\n  .active.today.svelte-1urnk4r {color:var(--text-on-accent);background-color:var(--interactive-accent);}.dot-container.svelte-1urnk4r {display:flex;flex-wrap:wrap;justify-content:center;line-height:6px;min-height:6px;}'
+};
 
-function get_each_context$2(ctx, list, i) {
-	const child_ctx = ctx.slice();
-	child_ctx[11] = list[i];
-	return child_ctx;
-}
+function Day($$anchor, $$props) {
+	push($$props, false);
+	append_styles$1($$anchor, $$css$4);
 
-// (36:8) {#each metadata.dots as dot}
-function create_each_block$2(ctx) {
-	let dot;
-	let current;
-	const dot_spread_levels = [/*dot*/ ctx[11]];
-	let dot_props = {};
+	// Properties
+	let date = prop($$props, 'date', 9);
 
-	for (let i = 0; i < dot_spread_levels.length; i += 1) {
-		dot_props = assign(dot_props, dot_spread_levels[i]);
-	}
+	let metadata = prop($$props, 'metadata', 9);
+	let onHover = prop($$props, 'onHover', 9);
+	let onClick = prop($$props, 'onClick', 9);
+	let onContextMenu = prop($$props, 'onContextMenu', 9);
 
-	dot = new Dot({ props: dot_props });
+	// Global state
+	let today = prop($$props, 'today', 9);
 
-	return {
-		c() {
-			create_component(dot.$$.fragment);
+	let displayedMonth = prop($$props, 'displayedMonth', 9, null);
+	let selectedId = prop($$props, 'selectedId', 9, null);
+
+	init(true);
+
+	var td = root_1$2();
+	var node = child(td);
+
+	MetadataResolver(node, {
+		get metadata() {
+			return metadata();
 		},
-		m(target, anchor) {
-			mount_component(dot, target, anchor);
-			current = true;
-		},
-		p(ctx, dirty) {
-			const dot_changes = (dirty & /*metadata*/ 128)
-			? get_spread_update(dot_spread_levels, [get_spread_object(/*dot*/ ctx[11])])
-			: {};
+		children: invalid_default_snippet,
+		$$slots: {
+			default: ($$anchor, $$slotProps) => {
+				const metadata = derived_safe_equal(() => $$slotProps.metadata);
+				var div = root$4();
 
-			dot.$set(dot_changes);
-		},
-		i(local) {
-			if (current) return;
-			transition_in(dot.$$.fragment, local);
-			current = true;
-		},
-		o(local) {
-			transition_out(dot.$$.fragment, local);
-			current = false;
-		},
-		d(detaching) {
-			destroy_component(dot, detaching);
-		}
-	};
-}
-
-// (22:2) <MetadataResolver metadata="{metadata}" let:metadata>
-function create_default_slot$1(ctx) {
-	let div1;
-	let t0_value = /*date*/ ctx[0].format("D") + "";
-	let t0;
-	let t1;
-	let div0;
-	let div1_class_value;
-	let current;
-	let mounted;
-	let dispose;
-	let each_value = /*metadata*/ ctx[7].dots;
-	let each_blocks = [];
-
-	for (let i = 0; i < each_value.length; i += 1) {
-		each_blocks[i] = create_each_block$2(get_each_context$2(ctx, each_value, i));
-	}
-
-	const out = i => transition_out(each_blocks[i], 1, 1, () => {
-		each_blocks[i] = null;
-	});
-
-	let div1_levels = [
-		{
-			class: div1_class_value = `day ${/*metadata*/ ctx[7].classes.join(" ")}`
-		},
-		/*metadata*/ ctx[7].dataAttributes || {}
-	];
-
-	let div1_data = {};
-
-	for (let i = 0; i < div1_levels.length; i += 1) {
-		div1_data = assign(div1_data, div1_levels[i]);
-	}
-
-	return {
-		c() {
-			div1 = element("div");
-			t0 = text(t0_value);
-			t1 = space();
-			div0 = element("div");
-
-			for (let i = 0; i < each_blocks.length; i += 1) {
-				each_blocks[i].c();
-			}
-
-			attr(div0, "class", "dot-container svelte-q3wqg9");
-			set_attributes(div1, div1_data);
-			toggle_class(div1, "active", /*selectedId*/ ctx[6] === getDateUID_1(/*date*/ ctx[0], "day"));
-			toggle_class(div1, "adjacent-month", !/*date*/ ctx[0].isSame(/*displayedMonth*/ ctx[5], "month"));
-			toggle_class(div1, "today", /*date*/ ctx[0].isSame(/*today*/ ctx[4], "day"));
-			toggle_class(div1, "svelte-q3wqg9", true);
-		},
-		m(target, anchor) {
-			insert(target, div1, anchor);
-			append(div1, t0);
-			append(div1, t1);
-			append(div1, div0);
-
-			for (let i = 0; i < each_blocks.length; i += 1) {
-				each_blocks[i].m(div0, null);
-			}
-
-			current = true;
-
-			if (!mounted) {
-				dispose = [
-					listen(div1, "click", function () {
-						if (is_function(/*onClick*/ ctx[2] && /*click_handler*/ ctx[8])) (/*onClick*/ ctx[2] && /*click_handler*/ ctx[8]).apply(this, arguments);
+				attribute_effect(
+					div,
+					($0, $1) => ({
+						class: $0,
+						...get(metadata).dataAttributes || {},
+						[CLASS]: $1
 					}),
-					listen(div1, "contextmenu", function () {
-						if (is_function(/*onContextMenu*/ ctx[3] && /*contextmenu_handler*/ ctx[9])) (/*onContextMenu*/ ctx[3] && /*contextmenu_handler*/ ctx[9]).apply(this, arguments);
-					}),
-					listen(div1, "pointerover", function () {
-						if (is_function(/*onHover*/ ctx[1] && /*pointerover_handler*/ ctx[10])) (/*onHover*/ ctx[1] && /*pointerover_handler*/ ctx[10]).apply(this, arguments);
-					})
-				];
+					[
+						() => (
+							deep_read_state(get(metadata)),
+							untrack(() => `day ${get(metadata).classes.join(' ')}`)
+						),
 
-				mounted = true;
-			}
-		},
-		p(new_ctx, dirty) {
-			ctx = new_ctx;
-			if ((!current || dirty & /*date*/ 1) && t0_value !== (t0_value = /*date*/ ctx[0].format("D") + "")) set_data(t0, t0_value);
+						() => ({
+							active: selectedId() === mainExports.getDateUID(date(), 'day'),
+							'adjacent-month': !date().isSame(displayedMonth(), 'month'),
+							today: date().isSame(today(), 'day')
+						})
+					],
+					void 0,
+					void 0,
+					'svelte-1urnk4r'
+				);
 
-			if (dirty & /*metadata*/ 128) {
-				each_value = /*metadata*/ ctx[7].dots;
-				let i;
+				var text = child(div);
+				var div_1 = sibling(text);
 
-				for (i = 0; i < each_value.length; i += 1) {
-					const child_ctx = get_each_context$2(ctx, each_value, i);
-
-					if (each_blocks[i]) {
-						each_blocks[i].p(child_ctx, dirty);
-						transition_in(each_blocks[i], 1);
-					} else {
-						each_blocks[i] = create_each_block$2(child_ctx);
-						each_blocks[i].c();
-						transition_in(each_blocks[i], 1);
-						each_blocks[i].m(div0, null);
+				each(
+					div_1,
+					5,
+					() => (
+						deep_read_state(get(metadata)),
+						untrack(() => get(metadata).dots)
+					),
+					index,
+					($$anchor, dot) => {
+						Dot($$anchor, spread_props(() => get(dot)));
 					}
-				}
+				);
 
-				group_outros();
+				template_effect(($0) => set_text(text, `${$0 ?? ''} `), [
+					() => (
+						deep_read_state(date()),
+						untrack(() => date().format("D"))
+					)
+				]);
 
-				for (i = each_value.length; i < each_blocks.length; i += 1) {
-					out(i);
-				}
-
-				check_outros();
-			}
-
-			set_attributes(div1, div1_data = get_spread_update(div1_levels, [
-				(!current || dirty & /*metadata*/ 128 && div1_class_value !== (div1_class_value = `day ${/*metadata*/ ctx[7].classes.join(" ")}`)) && { class: div1_class_value },
-				dirty & /*metadata*/ 128 && (/*metadata*/ ctx[7].dataAttributes || {})
-			]));
-
-			toggle_class(div1, "active", /*selectedId*/ ctx[6] === getDateUID_1(/*date*/ ctx[0], "day"));
-			toggle_class(div1, "adjacent-month", !/*date*/ ctx[0].isSame(/*displayedMonth*/ ctx[5], "month"));
-			toggle_class(div1, "today", /*date*/ ctx[0].isSame(/*today*/ ctx[4], "day"));
-			toggle_class(div1, "svelte-q3wqg9", true);
-		},
-		i(local) {
-			if (current) return;
-
-			for (let i = 0; i < each_value.length; i += 1) {
-				transition_in(each_blocks[i]);
-			}
-
-			current = true;
-		},
-		o(local) {
-			each_blocks = each_blocks.filter(Boolean);
-
-			for (let i = 0; i < each_blocks.length; i += 1) {
-				transition_out(each_blocks[i]);
-			}
-
-			current = false;
-		},
-		d(detaching) {
-			if (detaching) detach(div1);
-			destroy_each(each_blocks, detaching);
-			mounted = false;
-			run_all(dispose);
-		}
-	};
-}
-
-function create_fragment$4(ctx) {
-	let td;
-	let metadataresolver;
-	let current;
-
-	metadataresolver = new MetadataResolver({
-			props: {
-				metadata: /*metadata*/ ctx[7],
-				$$slots: {
-					default: [
-						create_default_slot$1,
-						({ metadata }) => ({ 7: metadata }),
-						({ metadata }) => metadata ? 128 : 0
-					]
-				},
-				$$scope: { ctx }
-			}
-		});
-
-	return {
-		c() {
-			td = element("td");
-			create_component(metadataresolver.$$.fragment);
-		},
-		m(target, anchor) {
-			insert(target, td, anchor);
-			mount_component(metadataresolver, td, null);
-			current = true;
-		},
-		p(ctx, [dirty]) {
-			const metadataresolver_changes = {};
-			if (dirty & /*metadata*/ 128) metadataresolver_changes.metadata = /*metadata*/ ctx[7];
-
-			if (dirty & /*$$scope, metadata, selectedId, date, displayedMonth, today, onClick, onContextMenu, onHover*/ 16639) {
-				metadataresolver_changes.$$scope = { dirty, ctx };
-			}
-
-			metadataresolver.$set(metadataresolver_changes);
-		},
-		i(local) {
-			if (current) return;
-			transition_in(metadataresolver.$$.fragment, local);
-			current = true;
-		},
-		o(local) {
-			transition_out(metadataresolver.$$.fragment, local);
-			current = false;
-		},
-		d(detaching) {
-			if (detaching) detach(td);
-			destroy_component(metadataresolver);
-		}
-	};
-}
-
-function instance$4($$self, $$props, $$invalidate) {
-	
-	
-	let { date } = $$props;
-	let { metadata } = $$props;
-	let { onHover } = $$props;
-	let { onClick } = $$props;
-	let { onContextMenu } = $$props;
-	let { today } = $$props;
-	let { displayedMonth = null } = $$props;
-	let { selectedId = null } = $$props;
-	const click_handler = e => onClick(date, isMetaPressed(e));
-	const contextmenu_handler = e => onContextMenu(date, e);
-	const pointerover_handler = e => onHover(date, e.target, isMetaPressed(e));
-
-	$$self.$$set = $$props => {
-		if ("date" in $$props) $$invalidate(0, date = $$props.date);
-		if ("metadata" in $$props) $$invalidate(7, metadata = $$props.metadata);
-		if ("onHover" in $$props) $$invalidate(1, onHover = $$props.onHover);
-		if ("onClick" in $$props) $$invalidate(2, onClick = $$props.onClick);
-		if ("onContextMenu" in $$props) $$invalidate(3, onContextMenu = $$props.onContextMenu);
-		if ("today" in $$props) $$invalidate(4, today = $$props.today);
-		if ("displayedMonth" in $$props) $$invalidate(5, displayedMonth = $$props.displayedMonth);
-		if ("selectedId" in $$props) $$invalidate(6, selectedId = $$props.selectedId);
-	};
-
-	return [
-		date,
-		onHover,
-		onClick,
-		onContextMenu,
-		today,
-		displayedMonth,
-		selectedId,
-		metadata,
-		click_handler,
-		contextmenu_handler,
-		pointerover_handler
-	];
-}
-
-class Day extends SvelteComponent {
-	constructor(options) {
-		super();
-		if (!document.getElementById("svelte-q3wqg9-style")) add_css$4();
-
-		init(this, options, instance$4, create_fragment$4, not_equal, {
-			date: 0,
-			metadata: 7,
-			onHover: 1,
-			onClick: 2,
-			onContextMenu: 3,
-			today: 4,
-			displayedMonth: 5,
-			selectedId: 6
-		});
-	}
-}
-
-/* src/components/Arrow.svelte generated by Svelte v3.35.0 */
-
-function add_css$3() {
-	var style = element("style");
-	style.id = "svelte-156w7na-style";
-	style.textContent = ".arrow.svelte-156w7na.svelte-156w7na{align-items:center;cursor:pointer;display:flex;justify-content:center;width:24px}.arrow.is-mobile.svelte-156w7na.svelte-156w7na{width:32px}.right.svelte-156w7na.svelte-156w7na{transform:rotate(180deg)}.arrow.svelte-156w7na svg.svelte-156w7na{color:var(--color-arrow);height:16px;width:16px}";
-	append(document.head, style);
-}
-
-function create_fragment$3(ctx) {
-	let div;
-	let svg;
-	let path;
-	let mounted;
-	let dispose;
-
-	return {
-		c() {
-			div = element("div");
-			svg = svg_element("svg");
-			path = svg_element("path");
-			attr(path, "fill", "currentColor");
-			attr(path, "d", "M34.52 239.03L228.87 44.69c9.37-9.37 24.57-9.37 33.94 0l22.67 22.67c9.36 9.36 9.37 24.52.04 33.9L131.49 256l154.02 154.75c9.34 9.38 9.32 24.54-.04 33.9l-22.67 22.67c-9.37 9.37-24.57 9.37-33.94 0L34.52 272.97c-9.37-9.37-9.37-24.57 0-33.94z");
-			attr(svg, "focusable", "false");
-			attr(svg, "role", "img");
-			attr(svg, "xmlns", "http://www.w3.org/2000/svg");
-			attr(svg, "viewBox", "0 0 320 512");
-			attr(svg, "class", "svelte-156w7na");
-			attr(div, "class", "arrow svelte-156w7na");
-			attr(div, "aria-label", /*tooltip*/ ctx[1]);
-			toggle_class(div, "is-mobile", /*isMobile*/ ctx[3]);
-			toggle_class(div, "right", /*direction*/ ctx[2] === "right");
-		},
-		m(target, anchor) {
-			insert(target, div, anchor);
-			append(div, svg);
-			append(svg, path);
-
-			if (!mounted) {
-				dispose = listen(div, "click", function () {
-					if (is_function(/*onClick*/ ctx[0])) /*onClick*/ ctx[0].apply(this, arguments);
+				event('click', div, function (...$$args) {
+					(onClick() && ((e) => onClick()(date(), isMetaPressed(e))))?.apply(this, $$args);
 				});
 
-				mounted = true;
-			}
-		},
-		p(new_ctx, [dirty]) {
-			ctx = new_ctx;
+				event('contextmenu', div, function (...$$args) {
+					(onContextMenu() && ((e) => onContextMenu()(date(), e)))?.apply(this, $$args);
+				});
 
-			if (dirty & /*tooltip*/ 2) {
-				attr(div, "aria-label", /*tooltip*/ ctx[1]);
-			}
+				event('pointerover', div, function (...$$args) {
+					(onHover() && ((e) => onHover()(date(), e.target, isMetaPressed(e))))?.apply(this, $$args);
+				});
 
-			if (dirty & /*direction*/ 4) {
-				toggle_class(div, "right", /*direction*/ ctx[2] === "right");
+				append($$anchor, div);
 			}
-		},
-		i: noop,
-		o: noop,
-		d(detaching) {
-			if (detaching) detach(div);
-			mounted = false;
-			dispose();
 		}
-	};
+	});
+	append($$anchor, td);
+	pop();
 }
 
-function instance$3($$self, $$props, $$invalidate) {
-	let { onClick } = $$props;
-	let { tooltip } = $$props;
-	let { direction } = $$props;
+var root$3 = from_html(`<div><svg focusable="false" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512" class="svelte-wrk2fw"><path fill="currentColor" d="M34.52 239.03L228.87 44.69c9.37-9.37 24.57-9.37 33.94 0l22.67 22.67c9.36 9.36 9.37 24.52.04 33.9L131.49 256l154.02 154.75c9.34 9.38 9.32 24.54-.04 33.9l-22.67 22.67c-9.37 9.37-24.57 9.37-33.94 0L34.52 272.97c-9.37-9.37-9.37-24.57 0-33.94z"></path></svg></div>`);
+
+const $$css$3 = {
+	hash: 'svelte-wrk2fw',
+	code: '.arrow.svelte-wrk2fw {align-items:center;cursor:pointer;display:flex;justify-content:center;width:24px;}.arrow.is-mobile.svelte-wrk2fw {width:32px;}.right.svelte-wrk2fw {transform:rotate(180deg);}.arrow.svelte-wrk2fw svg:where(.svelte-wrk2fw) {color:var(--color-arrow);height:16px;width:16px;}'
+};
+
+function Arrow($$anchor, $$props) {
+	append_styles$1($$anchor, $$css$3);
+
+	let onClick = prop($$props, 'onClick', 8);
+	let tooltip = prop($$props, 'tooltip', 8);
+	let direction = prop($$props, 'direction', 8);
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	let isMobile = window.app.isMobile;
 
-	$$self.$$set = $$props => {
-		if ("onClick" in $$props) $$invalidate(0, onClick = $$props.onClick);
-		if ("tooltip" in $$props) $$invalidate(1, tooltip = $$props.tooltip);
-		if ("direction" in $$props) $$invalidate(2, direction = $$props.direction);
-	};
+	var div = root$3();
+	let classes;
 
-	return [onClick, tooltip, direction, isMobile];
-}
-
-class Arrow extends SvelteComponent {
-	constructor(options) {
-		super();
-		if (!document.getElementById("svelte-156w7na-style")) add_css$3();
-		init(this, options, instance$3, create_fragment$3, safe_not_equal, { onClick: 0, tooltip: 1, direction: 2 });
-	}
-}
-
-/* src/components/Nav.svelte generated by Svelte v3.35.0 */
-
-function add_css$2() {
-	var style = element("style");
-	style.id = "svelte-1vwr9dd-style";
-	style.textContent = ".nav.svelte-1vwr9dd.svelte-1vwr9dd{align-items:center;display:flex;margin:0.6em 0 1em;padding:0 8px;width:100%}.nav.is-mobile.svelte-1vwr9dd.svelte-1vwr9dd{padding:0}.title.svelte-1vwr9dd.svelte-1vwr9dd{color:var(--color-text-title);font-size:1.5em;margin:0}.is-mobile.svelte-1vwr9dd .title.svelte-1vwr9dd{font-size:1.3em}.month.svelte-1vwr9dd.svelte-1vwr9dd{font-weight:500;text-transform:capitalize}.year.svelte-1vwr9dd.svelte-1vwr9dd{color:var(--interactive-accent)}.right-nav.svelte-1vwr9dd.svelte-1vwr9dd{display:flex;justify-content:center;margin-left:auto}.reset-button.svelte-1vwr9dd.svelte-1vwr9dd{cursor:pointer;border-radius:4px;color:var(--text-muted);font-size:0.7em;font-weight:600;letter-spacing:1px;margin:0 4px;padding:0px 4px;text-transform:uppercase}.is-mobile.svelte-1vwr9dd .reset-button.svelte-1vwr9dd{display:none}";
-	append(document.head, style);
-}
-
-function create_fragment$2(ctx) {
-	let div2;
-	let h3;
-	let span0;
-	let t0_value = /*displayedMonth*/ ctx[0].format("MMM") + "";
-	let t0;
-	let t1;
-	let span1;
-	let t2_value = /*displayedMonth*/ ctx[0].format("YYYY") + "";
-	let t2;
-	let t3;
-	let div1;
-	let arrow0;
-	let t4;
-	let div0;
-	let t6;
-	let arrow1;
-	let current;
-	let mounted;
-	let dispose;
-
-	arrow0 = new Arrow({
-			props: {
-				direction: "left",
-				onClick: /*decrementDisplayedMonth*/ ctx[3],
-				tooltip: "Previous Month"
-			}
-		});
-
-	arrow1 = new Arrow({
-			props: {
-				direction: "right",
-				onClick: /*incrementDisplayedMonth*/ ctx[2],
-				tooltip: "Next Month"
-			}
-		});
-
-	return {
-		c() {
-			div2 = element("div");
-			h3 = element("h3");
-			span0 = element("span");
-			t0 = text(t0_value);
-			t1 = space();
-			span1 = element("span");
-			t2 = text(t2_value);
-			t3 = space();
-			div1 = element("div");
-			create_component(arrow0.$$.fragment);
-			t4 = space();
-			div0 = element("div");
-			div0.textContent = `${/*todayDisplayStr*/ ctx[4]}`;
-			t6 = space();
-			create_component(arrow1.$$.fragment);
-			attr(span0, "class", "month svelte-1vwr9dd");
-			attr(span1, "class", "year svelte-1vwr9dd");
-			attr(h3, "class", "title svelte-1vwr9dd");
-			attr(div0, "class", "reset-button svelte-1vwr9dd");
-			attr(div1, "class", "right-nav svelte-1vwr9dd");
-			attr(div2, "class", "nav svelte-1vwr9dd");
-			toggle_class(div2, "is-mobile", /*isMobile*/ ctx[5]);
-		},
-		m(target, anchor) {
-			insert(target, div2, anchor);
-			append(div2, h3);
-			append(h3, span0);
-			append(span0, t0);
-			append(h3, t1);
-			append(h3, span1);
-			append(span1, t2);
-			append(div2, t3);
-			append(div2, div1);
-			mount_component(arrow0, div1, null);
-			append(div1, t4);
-			append(div1, div0);
-			append(div1, t6);
-			mount_component(arrow1, div1, null);
-			current = true;
-
-			if (!mounted) {
-				dispose = [
-					listen(h3, "click", function () {
-						if (is_function(/*resetDisplayedMonth*/ ctx[1])) /*resetDisplayedMonth*/ ctx[1].apply(this, arguments);
-					}),
-					listen(div0, "click", function () {
-						if (is_function(/*resetDisplayedMonth*/ ctx[1])) /*resetDisplayedMonth*/ ctx[1].apply(this, arguments);
-					})
-				];
-
-				mounted = true;
-			}
-		},
-		p(new_ctx, [dirty]) {
-			ctx = new_ctx;
-			if ((!current || dirty & /*displayedMonth*/ 1) && t0_value !== (t0_value = /*displayedMonth*/ ctx[0].format("MMM") + "")) set_data(t0, t0_value);
-			if ((!current || dirty & /*displayedMonth*/ 1) && t2_value !== (t2_value = /*displayedMonth*/ ctx[0].format("YYYY") + "")) set_data(t2, t2_value);
-			const arrow0_changes = {};
-			if (dirty & /*decrementDisplayedMonth*/ 8) arrow0_changes.onClick = /*decrementDisplayedMonth*/ ctx[3];
-			arrow0.$set(arrow0_changes);
-			const arrow1_changes = {};
-			if (dirty & /*incrementDisplayedMonth*/ 4) arrow1_changes.onClick = /*incrementDisplayedMonth*/ ctx[2];
-			arrow1.$set(arrow1_changes);
-		},
-		i(local) {
-			if (current) return;
-			transition_in(arrow0.$$.fragment, local);
-			transition_in(arrow1.$$.fragment, local);
-			current = true;
-		},
-		o(local) {
-			transition_out(arrow0.$$.fragment, local);
-			transition_out(arrow1.$$.fragment, local);
-			current = false;
-		},
-		d(detaching) {
-			if (detaching) detach(div2);
-			destroy_component(arrow0);
-			destroy_component(arrow1);
-			mounted = false;
-			run_all(dispose);
-		}
-	};
-}
-
-function instance$2($$self, $$props, $$invalidate) {
-	
-	let { displayedMonth } = $$props;
-	let { today } = $$props;
-	let { resetDisplayedMonth } = $$props;
-	let { incrementDisplayedMonth } = $$props;
-	let { decrementDisplayedMonth } = $$props;
-
-	// Get the word 'Today' but localized to the current language
-	const todayDisplayStr = today.calendar().split(/\d|\s/)[0];
-
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	let isMobile = window.app.isMobile;
-
-	$$self.$$set = $$props => {
-		if ("displayedMonth" in $$props) $$invalidate(0, displayedMonth = $$props.displayedMonth);
-		if ("today" in $$props) $$invalidate(6, today = $$props.today);
-		if ("resetDisplayedMonth" in $$props) $$invalidate(1, resetDisplayedMonth = $$props.resetDisplayedMonth);
-		if ("incrementDisplayedMonth" in $$props) $$invalidate(2, incrementDisplayedMonth = $$props.incrementDisplayedMonth);
-		if ("decrementDisplayedMonth" in $$props) $$invalidate(3, decrementDisplayedMonth = $$props.decrementDisplayedMonth);
-	};
-
-	return [
-		displayedMonth,
-		resetDisplayedMonth,
-		incrementDisplayedMonth,
-		decrementDisplayedMonth,
-		todayDisplayStr,
-		isMobile,
-		today
-	];
-}
-
-class Nav extends SvelteComponent {
-	constructor(options) {
-		super();
-		if (!document.getElementById("svelte-1vwr9dd-style")) add_css$2();
-
-		init(this, options, instance$2, create_fragment$2, safe_not_equal, {
-			displayedMonth: 0,
-			today: 6,
-			resetDisplayedMonth: 1,
-			incrementDisplayedMonth: 2,
-			decrementDisplayedMonth: 3
-		});
-	}
-}
-
-/* src/components/WeekNum.svelte generated by Svelte v3.35.0 */
-
-function add_css$1() {
-	var style = element("style");
-	style.id = "svelte-egt0yd-style";
-	style.textContent = "td.svelte-egt0yd{border-right:1px solid var(--background-modifier-border)}.week-num.svelte-egt0yd{background-color:var(--color-background-weeknum);border-radius:4px;color:var(--color-text-weeknum);cursor:pointer;font-size:0.65em;height:100%;padding:4px;text-align:center;transition:background-color 0.1s ease-in, color 0.1s ease-in;vertical-align:baseline}.week-num.svelte-egt0yd:hover{background-color:var(--interactive-hover)}.week-num.active.svelte-egt0yd:hover{background-color:var(--interactive-accent-hover)}.active.svelte-egt0yd{color:var(--text-on-accent);background-color:var(--interactive-accent)}.dot-container.svelte-egt0yd{display:flex;flex-wrap:wrap;justify-content:center;line-height:6px;min-height:6px}";
-	append(document.head, style);
-}
-
-function get_each_context$1(ctx, list, i) {
-	const child_ctx = ctx.slice();
-	child_ctx[11] = list[i];
-	return child_ctx;
-}
-
-// (35:8) {#each metadata.dots as dot}
-function create_each_block$1(ctx) {
-	let dot;
-	let current;
-	const dot_spread_levels = [/*dot*/ ctx[11]];
-	let dot_props = {};
-
-	for (let i = 0; i < dot_spread_levels.length; i += 1) {
-		dot_props = assign(dot_props, dot_spread_levels[i]);
-	}
-
-	dot = new Dot({ props: dot_props });
-
-	return {
-		c() {
-			create_component(dot.$$.fragment);
-		},
-		m(target, anchor) {
-			mount_component(dot, target, anchor);
-			current = true;
-		},
-		p(ctx, dirty) {
-			const dot_changes = (dirty & /*metadata*/ 64)
-			? get_spread_update(dot_spread_levels, [get_spread_object(/*dot*/ ctx[11])])
-			: {};
-
-			dot.$set(dot_changes);
-		},
-		i(local) {
-			if (current) return;
-			transition_in(dot.$$.fragment, local);
-			current = true;
-		},
-		o(local) {
-			transition_out(dot.$$.fragment, local);
-			current = false;
-		},
-		d(detaching) {
-			destroy_component(dot, detaching);
-		}
-	};
-}
-
-// (24:2) <MetadataResolver metadata="{metadata}" let:metadata>
-function create_default_slot(ctx) {
-	let div1;
-	let t0;
-	let t1;
-	let div0;
-	let div1_class_value;
-	let current;
-	let mounted;
-	let dispose;
-	let each_value = /*metadata*/ ctx[6].dots;
-	let each_blocks = [];
-
-	for (let i = 0; i < each_value.length; i += 1) {
-		each_blocks[i] = create_each_block$1(get_each_context$1(ctx, each_value, i));
-	}
-
-	const out = i => transition_out(each_blocks[i], 1, 1, () => {
-		each_blocks[i] = null;
+	template_effect(() => {
+		classes = set_class(div, 1, 'arrow svelte-wrk2fw', null, classes, { 'is-mobile': isMobile, right: direction() === 'right' });
+		set_attribute(div, 'aria-label', tooltip());
 	});
 
-	return {
-		c() {
-			div1 = element("div");
-			t0 = text(/*weekNum*/ ctx[0]);
-			t1 = space();
-			div0 = element("div");
+	event('click', div, function (...$$args) {
+		onClick()?.apply(this, $$args);
+	});
 
-			for (let i = 0; i < each_blocks.length; i += 1) {
-				each_blocks[i].c();
-			}
+	append($$anchor, div);
+}
 
-			attr(div0, "class", "dot-container svelte-egt0yd");
-			attr(div1, "class", div1_class_value = "" + (null_to_empty(`week-num ${/*metadata*/ ctx[6].classes.join(" ")}`) + " svelte-egt0yd"));
-			toggle_class(div1, "active", /*selectedId*/ ctx[5] === getDateUID_1(/*days*/ ctx[1][0], "week"));
+var root$2 = from_html(`<div><h3 class="title svelte-x5k1ew"><span class="month svelte-x5k1ew"> </span> <span class="year svelte-x5k1ew"> </span></h3> <div class="right-nav svelte-x5k1ew"><!> <div class="reset-button svelte-x5k1ew"> </div> <!></div></div>`);
+
+const $$css$2 = {
+	hash: 'svelte-x5k1ew',
+	code: '.nav.svelte-x5k1ew {align-items:center;display:flex;margin:0.6em 0 1em;padding:0 8px;width:100%;}.nav.is-mobile.svelte-x5k1ew {padding:0;}.title.svelte-x5k1ew {color:var(--color-text-title);font-size:1.5em;margin:0;}.is-mobile.svelte-x5k1ew .title:where(.svelte-x5k1ew) {font-size:1.3em;}.month.svelte-x5k1ew {font-weight:500;text-transform:capitalize;}.year.svelte-x5k1ew {color:var(--interactive-accent);}.right-nav.svelte-x5k1ew {display:flex;justify-content:center;margin-left:auto;}.reset-button.svelte-x5k1ew {cursor:pointer;border-radius:4px;color:var(--text-muted);font-size:0.7em;font-weight:600;letter-spacing:1px;margin:0 4px;padding:0px 4px;text-transform:uppercase;}.is-mobile.svelte-x5k1ew .reset-button:where(.svelte-x5k1ew) {display:none;}'
+};
+
+function Nav($$anchor, $$props) {
+	push($$props, false);
+	append_styles$1($$anchor, $$css$2);
+
+	let displayedMonth = prop($$props, 'displayedMonth', 8);
+	let today = prop($$props, 'today', 8);
+	let resetDisplayedMonth = prop($$props, 'resetDisplayedMonth', 8);
+	let incrementDisplayedMonth = prop($$props, 'incrementDisplayedMonth', 8);
+	let decrementDisplayedMonth = prop($$props, 'decrementDisplayedMonth', 8);
+	let onClickToday = prop($$props, 'onClickToday', 8);
+
+	// Get the word 'Today' but localized to the current language
+	const todayDisplayStr = today().calendar().split(/\d|\s/)[0];
+
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	let isMobile = window.app.isMobile;
+
+	init();
+
+	var div = root$2();
+	let classes;
+	var h3 = child(div);
+	var span = child(h3);
+	var text = child(span);
+
+	var span_1 = sibling(span, 2);
+	var text_1 = child(span_1);
+
+	var div_1 = sibling(h3, 2);
+	var node = child(div_1);
+
+	Arrow(node, {
+		direction: 'left',
+		get onClick() {
+			return decrementDisplayedMonth();
 		},
-		m(target, anchor) {
-			insert(target, div1, anchor);
-			append(div1, t0);
-			append(div1, t1);
-			append(div1, div0);
+		tooltip: 'Previous Month'
+	});
 
-			for (let i = 0; i < each_blocks.length; i += 1) {
-				each_blocks[i].m(div0, null);
-			}
+	var div_2 = sibling(node, 2);
+	var text_2 = child(div_2);
 
-			current = true;
+	var node_1 = sibling(div_2, 2);
 
-			if (!mounted) {
-				dispose = [
-					listen(div1, "click", function () {
-						if (is_function(/*onClick*/ ctx[3] && /*click_handler*/ ctx[8])) (/*onClick*/ ctx[3] && /*click_handler*/ ctx[8]).apply(this, arguments);
-					}),
-					listen(div1, "contextmenu", function () {
-						if (is_function(/*onContextMenu*/ ctx[4] && /*contextmenu_handler*/ ctx[9])) (/*onContextMenu*/ ctx[4] && /*contextmenu_handler*/ ctx[9]).apply(this, arguments);
-					}),
-					listen(div1, "pointerover", function () {
-						if (is_function(/*onHover*/ ctx[2] && /*pointerover_handler*/ ctx[10])) (/*onHover*/ ctx[2] && /*pointerover_handler*/ ctx[10]).apply(this, arguments);
-					})
-				];
-
-				mounted = true;
-			}
+	Arrow(node_1, {
+		direction: 'right',
+		get onClick() {
+			return incrementDisplayedMonth();
 		},
-		p(new_ctx, dirty) {
-			ctx = new_ctx;
-			if (!current || dirty & /*weekNum*/ 1) set_data(t0, /*weekNum*/ ctx[0]);
+		tooltip: 'Next Month'
+	});
 
-			if (dirty & /*metadata*/ 64) {
-				each_value = /*metadata*/ ctx[6].dots;
-				let i;
+	template_effect(
+		($0, $1) => {
+			classes = set_class(div, 1, 'nav svelte-x5k1ew', null, classes, { 'is-mobile': isMobile });
+			set_text(text, $0);
+			set_text(text_1, $1);
+			set_text(text_2, todayDisplayStr);
+		},
+		[
+			() => (
+				deep_read_state(displayedMonth()),
+				untrack(() => displayedMonth().format("MMM"))
+			),
 
-				for (i = 0; i < each_value.length; i += 1) {
-					const child_ctx = get_each_context$1(ctx, each_value, i);
+			() => (
+				deep_read_state(displayedMonth()),
+				untrack(() => displayedMonth().format("YYYY"))
+			)
+		]
+	);
 
-					if (each_blocks[i]) {
-						each_blocks[i].p(child_ctx, dirty);
-						transition_in(each_blocks[i], 1);
-					} else {
-						each_blocks[i] = create_each_block$1(child_ctx);
-						each_blocks[i].c();
-						transition_in(each_blocks[i], 1);
-						each_blocks[i].m(div0, null);
+	event('click', h3, function (...$$args) {
+		resetDisplayedMonth()?.apply(this, $$args);
+	});
+
+	event('click', div_2, function (...$$args) {
+		(onClickToday() || resetDisplayedMonth())?.apply(this, $$args);
+	});
+
+	append($$anchor, div);
+	pop();
+}
+
+var root$1 = from_html(`<div> <div class="dot-container svelte-131chnd"></div></div>`);
+var root_1$1 = from_html(`<td class="svelte-131chnd"><!></td>`);
+
+const $$css$1 = {
+	hash: 'svelte-131chnd',
+	code: 'td.svelte-131chnd {border-right:1px solid var(--background-modifier-border);}.week-num.svelte-131chnd {background-color:var(--color-background-weeknum);border-radius:4px;color:var(--color-text-weeknum);cursor:pointer;font-size:0.65em;height:100%;padding:4px;text-align:center;transition:background-color 0.1s ease-in, color 0.1s ease-in;vertical-align:baseline;}.week-num.svelte-131chnd:hover {background-color:var(--interactive-hover);}.week-num.active.svelte-131chnd:hover {background-color:var(--interactive-accent-hover);}.active.svelte-131chnd {color:var(--text-on-accent);background-color:var(--interactive-accent);}.dot-container.svelte-131chnd {display:flex;flex-wrap:wrap;justify-content:center;line-height:6px;min-height:6px;}'
+};
+
+function WeekNum($$anchor, $$props) {
+	push($$props, false);
+	append_styles$1($$anchor, $$css$1);
+
+	// Properties
+	let weekNum = prop($$props, 'weekNum', 9);
+
+	let days = prop($$props, 'days', 9);
+	let metadata = prop($$props, 'metadata', 9);
+
+	// Event handlers
+	let onHover = prop($$props, 'onHover', 9);
+
+	let onClick = prop($$props, 'onClick', 9);
+	let onContextMenu = prop($$props, 'onContextMenu', 9);
+
+	// Global state;
+	let selectedId = prop($$props, 'selectedId', 9, null);
+
+	let startOfWeek = mutable_source(void 0, true);
+
+	legacy_pre_effect(() => (deep_read_state(days())), () => {
+		set(startOfWeek, getStartOfWeek(days()));
+	});
+
+	legacy_pre_effect_reset();
+	init(true);
+
+	var td = root_1$1();
+	var node = child(td);
+
+	MetadataResolver(node, {
+		get metadata() {
+			return metadata();
+		},
+		children: invalid_default_snippet,
+		$$slots: {
+			default: ($$anchor, $$slotProps) => {
+				const metadata = derived_safe_equal(() => $$slotProps.metadata);
+				var div = root$1();
+				let classes;
+				var text = child(div);
+				var div_1 = sibling(text);
+
+				each(
+					div_1,
+					5,
+					() => (
+						deep_read_state(get(metadata)),
+						untrack(() => get(metadata).dots)
+					),
+					index,
+					($$anchor, dot) => {
+						Dot($$anchor, spread_props(() => get(dot)));
 					}
-				}
+				);
 
-				group_outros();
-
-				for (i = each_value.length; i < each_blocks.length; i += 1) {
-					out(i);
-				}
-
-				check_outros();
-			}
-
-			if (!current || dirty & /*metadata*/ 64 && div1_class_value !== (div1_class_value = "" + (null_to_empty(`week-num ${/*metadata*/ ctx[6].classes.join(" ")}`) + " svelte-egt0yd"))) {
-				attr(div1, "class", div1_class_value);
-			}
-
-			if (dirty & /*metadata, selectedId, getDateUID, days*/ 98) {
-				toggle_class(div1, "active", /*selectedId*/ ctx[5] === getDateUID_1(/*days*/ ctx[1][0], "week"));
-			}
-		},
-		i(local) {
-			if (current) return;
-
-			for (let i = 0; i < each_value.length; i += 1) {
-				transition_in(each_blocks[i]);
-			}
-
-			current = true;
-		},
-		o(local) {
-			each_blocks = each_blocks.filter(Boolean);
-
-			for (let i = 0; i < each_blocks.length; i += 1) {
-				transition_out(each_blocks[i]);
-			}
-
-			current = false;
-		},
-		d(detaching) {
-			if (detaching) detach(div1);
-			destroy_each(each_blocks, detaching);
-			mounted = false;
-			run_all(dispose);
-		}
-	};
-}
-
-function create_fragment$1(ctx) {
-	let td;
-	let metadataresolver;
-	let current;
-
-	metadataresolver = new MetadataResolver({
-			props: {
-				metadata: /*metadata*/ ctx[6],
-				$$slots: {
-					default: [
-						create_default_slot,
-						({ metadata }) => ({ 6: metadata }),
-						({ metadata }) => metadata ? 64 : 0
+				template_effect(
+					($0, $1) => {
+						classes = set_class(div, 1, $0, 'svelte-131chnd', classes, $1);
+						set_text(text, `${weekNum() ?? ''} `);
+					},
+					[
+						() => (
+							deep_read_state(get(metadata)),
+							untrack(() => `week-num ${get(metadata).classes.join(' ')}`)
+						),
+						() => ({ active: selectedId() === mainExports.getDateUID(days()[0], 'week') })
 					]
-				},
-				$$scope: { ctx }
+				);
+
+				event('click', div, function (...$$args) {
+					(onClick() && ((e) => onClick()(get(startOfWeek), isMetaPressed(e))))?.apply(this, $$args);
+				});
+
+				event('contextmenu', div, function (...$$args) {
+					(onContextMenu() && ((e) => onContextMenu()(days()[0], e)))?.apply(this, $$args);
+				});
+
+				event('pointerover', div, function (...$$args) {
+					(onHover() && ((e) => onHover()(get(startOfWeek), e.target, isMetaPressed(e))))?.apply(this, $$args);
+				});
+
+				append($$anchor, div);
 			}
-		});
-
-	return {
-		c() {
-			td = element("td");
-			create_component(metadataresolver.$$.fragment);
-			attr(td, "class", "svelte-egt0yd");
-		},
-		m(target, anchor) {
-			insert(target, td, anchor);
-			mount_component(metadataresolver, td, null);
-			current = true;
-		},
-		p(ctx, [dirty]) {
-			const metadataresolver_changes = {};
-			if (dirty & /*metadata*/ 64) metadataresolver_changes.metadata = /*metadata*/ ctx[6];
-
-			if (dirty & /*$$scope, metadata, selectedId, days, onClick, startOfWeek, onContextMenu, onHover, weekNum*/ 16639) {
-				metadataresolver_changes.$$scope = { dirty, ctx };
-			}
-
-			metadataresolver.$set(metadataresolver_changes);
-		},
-		i(local) {
-			if (current) return;
-			transition_in(metadataresolver.$$.fragment, local);
-			current = true;
-		},
-		o(local) {
-			transition_out(metadataresolver.$$.fragment, local);
-			current = false;
-		},
-		d(detaching) {
-			if (detaching) detach(td);
-			destroy_component(metadataresolver);
 		}
-	};
-}
-
-function instance$1($$self, $$props, $$invalidate) {
-	
-	
-	let { weekNum } = $$props;
-	let { days } = $$props;
-	let { metadata } = $$props;
-	let { onHover } = $$props;
-	let { onClick } = $$props;
-	let { onContextMenu } = $$props;
-	let { selectedId = null } = $$props;
-	let startOfWeek;
-	const click_handler = e => onClick(startOfWeek, isMetaPressed(e));
-	const contextmenu_handler = e => onContextMenu(days[0], e);
-	const pointerover_handler = e => onHover(startOfWeek, e.target, isMetaPressed(e));
-
-	$$self.$$set = $$props => {
-		if ("weekNum" in $$props) $$invalidate(0, weekNum = $$props.weekNum);
-		if ("days" in $$props) $$invalidate(1, days = $$props.days);
-		if ("metadata" in $$props) $$invalidate(6, metadata = $$props.metadata);
-		if ("onHover" in $$props) $$invalidate(2, onHover = $$props.onHover);
-		if ("onClick" in $$props) $$invalidate(3, onClick = $$props.onClick);
-		if ("onContextMenu" in $$props) $$invalidate(4, onContextMenu = $$props.onContextMenu);
-		if ("selectedId" in $$props) $$invalidate(5, selectedId = $$props.selectedId);
-	};
-
-	$$self.$$.update = () => {
-		if ($$self.$$.dirty & /*days*/ 2) {
-			$$invalidate(7, startOfWeek = getStartOfWeek(days));
-		}
-	};
-
-	return [
-		weekNum,
-		days,
-		onHover,
-		onClick,
-		onContextMenu,
-		selectedId,
-		metadata,
-		startOfWeek,
-		click_handler,
-		contextmenu_handler,
-		pointerover_handler
-	];
-}
-
-class WeekNum extends SvelteComponent {
-	constructor(options) {
-		super();
-		if (!document.getElementById("svelte-egt0yd-style")) add_css$1();
-
-		init(this, options, instance$1, create_fragment$1, not_equal, {
-			weekNum: 0,
-			days: 1,
-			metadata: 6,
-			onHover: 2,
-			onClick: 3,
-			onContextMenu: 4,
-			selectedId: 5
-		});
-	}
+	});
+	append($$anchor, td);
+	pop();
 }
 
 async function metadataReducer(promisedMetadata) {
@@ -1949,710 +7803,275 @@ function getWeeklyMetadata(sources, date, ..._args) {
     return metadataReducer(sources.map((source) => source.getWeeklyMetadata(date)));
 }
 
-/* src/components/Calendar.svelte generated by Svelte v3.35.0 */
-
-function add_css() {
-	var style = element("style");
-	style.id = "svelte-pcimu8-style";
-	style.textContent = ".container.svelte-pcimu8{--color-background-heading:transparent;--color-background-day:transparent;--color-background-weeknum:transparent;--color-background-weekend:transparent;--color-dot:var(--text-muted);--color-arrow:var(--text-muted);--color-button:var(--text-muted);--color-text-title:var(--text-normal);--color-text-heading:var(--text-muted);--color-text-day:var(--text-normal);--color-text-today:var(--interactive-accent);--color-text-weeknum:var(--text-muted)}.container.svelte-pcimu8{padding:0 8px}.container.is-mobile.svelte-pcimu8{padding:0}th.svelte-pcimu8{text-align:center}.weekend.svelte-pcimu8{background-color:var(--color-background-weekend)}.calendar.svelte-pcimu8{border-collapse:collapse;width:100%}th.svelte-pcimu8{background-color:var(--color-background-heading);color:var(--color-text-heading);font-size:0.6em;letter-spacing:1px;padding:4px;text-transform:uppercase}";
-	append(document.head, style);
-}
-
-function get_each_context(ctx, list, i) {
-	const child_ctx = ctx.slice();
-	child_ctx[18] = list[i];
-	return child_ctx;
-}
-
-function get_each_context_1(ctx, list, i) {
-	const child_ctx = ctx.slice();
-	child_ctx[21] = list[i];
-	return child_ctx;
-}
-
-function get_each_context_2(ctx, list, i) {
-	const child_ctx = ctx.slice();
-	child_ctx[24] = list[i];
-	return child_ctx;
-}
-
-function get_each_context_3(ctx, list, i) {
-	const child_ctx = ctx.slice();
-	child_ctx[27] = list[i];
-	return child_ctx;
-}
-
-// (55:6) {#if showWeekNums}
-function create_if_block_2(ctx) {
-	let col;
-
-	return {
-		c() {
-			col = element("col");
-		},
-		m(target, anchor) {
-			insert(target, col, anchor);
-		},
-		d(detaching) {
-			if (detaching) detach(col);
-		}
-	};
-}
-
-// (58:6) {#each month[1].days as date}
-function create_each_block_3(ctx) {
-	let col;
-
-	return {
-		c() {
-			col = element("col");
-			attr(col, "class", "svelte-pcimu8");
-			toggle_class(col, "weekend", isWeekend(/*date*/ ctx[27]));
-		},
-		m(target, anchor) {
-			insert(target, col, anchor);
-		},
-		p(ctx, dirty) {
-			if (dirty & /*isWeekend, month*/ 16384) {
-				toggle_class(col, "weekend", isWeekend(/*date*/ ctx[27]));
-			}
-		},
-		d(detaching) {
-			if (detaching) detach(col);
-		}
-	};
-}
-
-// (64:8) {#if showWeekNums}
-function create_if_block_1(ctx) {
-	let th;
-
-	return {
-		c() {
-			th = element("th");
-			th.textContent = "W";
-			attr(th, "class", "svelte-pcimu8");
-		},
-		m(target, anchor) {
-			insert(target, th, anchor);
-		},
-		d(detaching) {
-			if (detaching) detach(th);
-		}
-	};
-}
-
-// (67:8) {#each daysOfWeek as dayOfWeek}
-function create_each_block_2(ctx) {
-	let th;
-	let t_value = /*dayOfWeek*/ ctx[24] + "";
-	let t;
-
-	return {
-		c() {
-			th = element("th");
-			t = text(t_value);
-			attr(th, "class", "svelte-pcimu8");
-		},
-		m(target, anchor) {
-			insert(target, th, anchor);
-			append(th, t);
-		},
-		p(ctx, dirty) {
-			if (dirty & /*daysOfWeek*/ 32768 && t_value !== (t_value = /*dayOfWeek*/ ctx[24] + "")) set_data(t, t_value);
-		},
-		d(detaching) {
-			if (detaching) detach(th);
-		}
-	};
-}
-
-// (75:10) {#if showWeekNums}
-function create_if_block(ctx) {
-	let weeknum;
-	let current;
-
-	const weeknum_spread_levels = [
-		/*week*/ ctx[18],
-		{
-			metadata: getWeeklyMetadata(/*sources*/ ctx[8], /*week*/ ctx[18].days[0], /*today*/ ctx[10])
-		},
-		{ onClick: /*onClickWeek*/ ctx[7] },
-		{
-			onContextMenu: /*onContextMenuWeek*/ ctx[5]
-		},
-		{ onHover: /*onHoverWeek*/ ctx[3] },
-		{ selectedId: /*selectedId*/ ctx[9] }
-	];
-
-	let weeknum_props = {};
-
-	for (let i = 0; i < weeknum_spread_levels.length; i += 1) {
-		weeknum_props = assign(weeknum_props, weeknum_spread_levels[i]);
-	}
-
-	weeknum = new WeekNum({ props: weeknum_props });
-
-	return {
-		c() {
-			create_component(weeknum.$$.fragment);
-		},
-		m(target, anchor) {
-			mount_component(weeknum, target, anchor);
-			current = true;
-		},
-		p(ctx, dirty) {
-			const weeknum_changes = (dirty & /*month, getWeeklyMetadata, sources, today, onClickWeek, onContextMenuWeek, onHoverWeek, selectedId*/ 18344)
-			? get_spread_update(weeknum_spread_levels, [
-					dirty & /*month*/ 16384 && get_spread_object(/*week*/ ctx[18]),
-					dirty & /*getWeeklyMetadata, sources, month, today*/ 17664 && {
-						metadata: getWeeklyMetadata(/*sources*/ ctx[8], /*week*/ ctx[18].days[0], /*today*/ ctx[10])
-					},
-					dirty & /*onClickWeek*/ 128 && { onClick: /*onClickWeek*/ ctx[7] },
-					dirty & /*onContextMenuWeek*/ 32 && {
-						onContextMenu: /*onContextMenuWeek*/ ctx[5]
-					},
-					dirty & /*onHoverWeek*/ 8 && { onHover: /*onHoverWeek*/ ctx[3] },
-					dirty & /*selectedId*/ 512 && { selectedId: /*selectedId*/ ctx[9] }
-				])
-			: {};
-
-			weeknum.$set(weeknum_changes);
-		},
-		i(local) {
-			if (current) return;
-			transition_in(weeknum.$$.fragment, local);
-			current = true;
-		},
-		o(local) {
-			transition_out(weeknum.$$.fragment, local);
-			current = false;
-		},
-		d(detaching) {
-			destroy_component(weeknum, detaching);
-		}
-	};
-}
-
-// (85:10) {#each week.days as day (day.format())}
-function create_each_block_1(key_1, ctx) {
-	let first;
-	let day;
-	let current;
-
-	day = new Day({
-			props: {
-				date: /*day*/ ctx[21],
-				today: /*today*/ ctx[10],
-				displayedMonth: /*displayedMonth*/ ctx[0],
-				onClick: /*onClickDay*/ ctx[6],
-				onContextMenu: /*onContextMenuDay*/ ctx[4],
-				onHover: /*onHoverDay*/ ctx[2],
-				metadata: getDailyMetadata(/*sources*/ ctx[8], /*day*/ ctx[21], /*today*/ ctx[10]),
-				selectedId: /*selectedId*/ ctx[9]
-			}
-		});
-
-	return {
-		key: key_1,
-		first: null,
-		c() {
-			first = empty();
-			create_component(day.$$.fragment);
-			this.first = first;
-		},
-		m(target, anchor) {
-			insert(target, first, anchor);
-			mount_component(day, target, anchor);
-			current = true;
-		},
-		p(new_ctx, dirty) {
-			ctx = new_ctx;
-			const day_changes = {};
-			if (dirty & /*month*/ 16384) day_changes.date = /*day*/ ctx[21];
-			if (dirty & /*today*/ 1024) day_changes.today = /*today*/ ctx[10];
-			if (dirty & /*displayedMonth*/ 1) day_changes.displayedMonth = /*displayedMonth*/ ctx[0];
-			if (dirty & /*onClickDay*/ 64) day_changes.onClick = /*onClickDay*/ ctx[6];
-			if (dirty & /*onContextMenuDay*/ 16) day_changes.onContextMenu = /*onContextMenuDay*/ ctx[4];
-			if (dirty & /*onHoverDay*/ 4) day_changes.onHover = /*onHoverDay*/ ctx[2];
-			if (dirty & /*sources, month, today*/ 17664) day_changes.metadata = getDailyMetadata(/*sources*/ ctx[8], /*day*/ ctx[21], /*today*/ ctx[10]);
-			if (dirty & /*selectedId*/ 512) day_changes.selectedId = /*selectedId*/ ctx[9];
-			day.$set(day_changes);
-		},
-		i(local) {
-			if (current) return;
-			transition_in(day.$$.fragment, local);
-			current = true;
-		},
-		o(local) {
-			transition_out(day.$$.fragment, local);
-			current = false;
-		},
-		d(detaching) {
-			if (detaching) detach(first);
-			destroy_component(day, detaching);
-		}
-	};
-}
-
-// (73:6) {#each month as week (week.weekNum)}
-function create_each_block(key_1, ctx) {
-	let tr;
-	let t0;
-	let each_blocks = [];
-	let each_1_lookup = new Map();
-	let t1;
-	let current;
-	let if_block = /*showWeekNums*/ ctx[1] && create_if_block(ctx);
-	let each_value_1 = /*week*/ ctx[18].days;
-	const get_key = ctx => /*day*/ ctx[21].format();
-
-	for (let i = 0; i < each_value_1.length; i += 1) {
-		let child_ctx = get_each_context_1(ctx, each_value_1, i);
-		let key = get_key(child_ctx);
-		each_1_lookup.set(key, each_blocks[i] = create_each_block_1(key, child_ctx));
-	}
-
-	return {
-		key: key_1,
-		first: null,
-		c() {
-			tr = element("tr");
-			if (if_block) if_block.c();
-			t0 = space();
-
-			for (let i = 0; i < each_blocks.length; i += 1) {
-				each_blocks[i].c();
-			}
-
-			t1 = space();
-			this.first = tr;
-		},
-		m(target, anchor) {
-			insert(target, tr, anchor);
-			if (if_block) if_block.m(tr, null);
-			append(tr, t0);
-
-			for (let i = 0; i < each_blocks.length; i += 1) {
-				each_blocks[i].m(tr, null);
-			}
-
-			append(tr, t1);
-			current = true;
-		},
-		p(new_ctx, dirty) {
-			ctx = new_ctx;
-
-			if (/*showWeekNums*/ ctx[1]) {
-				if (if_block) {
-					if_block.p(ctx, dirty);
-
-					if (dirty & /*showWeekNums*/ 2) {
-						transition_in(if_block, 1);
-					}
-				} else {
-					if_block = create_if_block(ctx);
-					if_block.c();
-					transition_in(if_block, 1);
-					if_block.m(tr, t0);
-				}
-			} else if (if_block) {
-				group_outros();
-
-				transition_out(if_block, 1, 1, () => {
-					if_block = null;
-				});
-
-				check_outros();
-			}
-
-			if (dirty & /*month, today, displayedMonth, onClickDay, onContextMenuDay, onHoverDay, getDailyMetadata, sources, selectedId*/ 18261) {
-				each_value_1 = /*week*/ ctx[18].days;
-				group_outros();
-				each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx, each_value_1, each_1_lookup, tr, outro_and_destroy_block, create_each_block_1, t1, get_each_context_1);
-				check_outros();
-			}
-		},
-		i(local) {
-			if (current) return;
-			transition_in(if_block);
-
-			for (let i = 0; i < each_value_1.length; i += 1) {
-				transition_in(each_blocks[i]);
-			}
-
-			current = true;
-		},
-		o(local) {
-			transition_out(if_block);
-
-			for (let i = 0; i < each_blocks.length; i += 1) {
-				transition_out(each_blocks[i]);
-			}
-
-			current = false;
-		},
-		d(detaching) {
-			if (detaching) detach(tr);
-			if (if_block) if_block.d();
-
-			for (let i = 0; i < each_blocks.length; i += 1) {
-				each_blocks[i].d();
-			}
-		}
-	};
-}
-
-function create_fragment(ctx) {
-	let div;
-	let nav;
-	let t0;
-	let table;
-	let colgroup;
-	let t1;
-	let t2;
-	let thead;
-	let tr;
-	let t3;
-	let t4;
-	let tbody;
-	let each_blocks = [];
-	let each2_lookup = new Map();
-	let current;
-
-	nav = new Nav({
-			props: {
-				today: /*today*/ ctx[10],
-				displayedMonth: /*displayedMonth*/ ctx[0],
-				incrementDisplayedMonth: /*incrementDisplayedMonth*/ ctx[11],
-				decrementDisplayedMonth: /*decrementDisplayedMonth*/ ctx[12],
-				resetDisplayedMonth: /*resetDisplayedMonth*/ ctx[13]
-			}
-		});
-
-	let if_block0 = /*showWeekNums*/ ctx[1] && create_if_block_2();
-	let each_value_3 = /*month*/ ctx[14][1].days;
-	let each_blocks_2 = [];
-
-	for (let i = 0; i < each_value_3.length; i += 1) {
-		each_blocks_2[i] = create_each_block_3(get_each_context_3(ctx, each_value_3, i));
-	}
-
-	let if_block1 = /*showWeekNums*/ ctx[1] && create_if_block_1();
-	let each_value_2 = /*daysOfWeek*/ ctx[15];
-	let each_blocks_1 = [];
-
-	for (let i = 0; i < each_value_2.length; i += 1) {
-		each_blocks_1[i] = create_each_block_2(get_each_context_2(ctx, each_value_2, i));
-	}
-
-	let each_value = /*month*/ ctx[14];
-	const get_key = ctx => /*week*/ ctx[18].weekNum;
-
-	for (let i = 0; i < each_value.length; i += 1) {
-		let child_ctx = get_each_context(ctx, each_value, i);
-		let key = get_key(child_ctx);
-		each2_lookup.set(key, each_blocks[i] = create_each_block(key, child_ctx));
-	}
-
-	return {
-		c() {
-			div = element("div");
-			create_component(nav.$$.fragment);
-			t0 = space();
-			table = element("table");
-			colgroup = element("colgroup");
-			if (if_block0) if_block0.c();
-			t1 = space();
-
-			for (let i = 0; i < each_blocks_2.length; i += 1) {
-				each_blocks_2[i].c();
-			}
-
-			t2 = space();
-			thead = element("thead");
-			tr = element("tr");
-			if (if_block1) if_block1.c();
-			t3 = space();
-
-			for (let i = 0; i < each_blocks_1.length; i += 1) {
-				each_blocks_1[i].c();
-			}
-
-			t4 = space();
-			tbody = element("tbody");
-
-			for (let i = 0; i < each_blocks.length; i += 1) {
-				each_blocks[i].c();
-			}
-
-			attr(table, "class", "calendar svelte-pcimu8");
-			attr(div, "id", "calendar-container");
-			attr(div, "class", "container svelte-pcimu8");
-			toggle_class(div, "is-mobile", /*isMobile*/ ctx[16]);
-		},
-		m(target, anchor) {
-			insert(target, div, anchor);
-			mount_component(nav, div, null);
-			append(div, t0);
-			append(div, table);
-			append(table, colgroup);
-			if (if_block0) if_block0.m(colgroup, null);
-			append(colgroup, t1);
-
-			for (let i = 0; i < each_blocks_2.length; i += 1) {
-				each_blocks_2[i].m(colgroup, null);
-			}
-
-			append(table, t2);
-			append(table, thead);
-			append(thead, tr);
-			if (if_block1) if_block1.m(tr, null);
-			append(tr, t3);
-
-			for (let i = 0; i < each_blocks_1.length; i += 1) {
-				each_blocks_1[i].m(tr, null);
-			}
-
-			append(table, t4);
-			append(table, tbody);
-
-			for (let i = 0; i < each_blocks.length; i += 1) {
-				each_blocks[i].m(tbody, null);
-			}
-
-			current = true;
-		},
-		p(ctx, [dirty]) {
-			const nav_changes = {};
-			if (dirty & /*today*/ 1024) nav_changes.today = /*today*/ ctx[10];
-			if (dirty & /*displayedMonth*/ 1) nav_changes.displayedMonth = /*displayedMonth*/ ctx[0];
-			nav.$set(nav_changes);
-
-			if (/*showWeekNums*/ ctx[1]) {
-				if (if_block0) ; else {
-					if_block0 = create_if_block_2();
-					if_block0.c();
-					if_block0.m(colgroup, t1);
-				}
-			} else if (if_block0) {
-				if_block0.d(1);
-				if_block0 = null;
-			}
-
-			if (dirty & /*isWeekend, month*/ 16384) {
-				each_value_3 = /*month*/ ctx[14][1].days;
-				let i;
-
-				for (i = 0; i < each_value_3.length; i += 1) {
-					const child_ctx = get_each_context_3(ctx, each_value_3, i);
-
-					if (each_blocks_2[i]) {
-						each_blocks_2[i].p(child_ctx, dirty);
-					} else {
-						each_blocks_2[i] = create_each_block_3(child_ctx);
-						each_blocks_2[i].c();
-						each_blocks_2[i].m(colgroup, null);
-					}
-				}
-
-				for (; i < each_blocks_2.length; i += 1) {
-					each_blocks_2[i].d(1);
-				}
-
-				each_blocks_2.length = each_value_3.length;
-			}
-
-			if (/*showWeekNums*/ ctx[1]) {
-				if (if_block1) ; else {
-					if_block1 = create_if_block_1();
-					if_block1.c();
-					if_block1.m(tr, t3);
-				}
-			} else if (if_block1) {
-				if_block1.d(1);
-				if_block1 = null;
-			}
-
-			if (dirty & /*daysOfWeek*/ 32768) {
-				each_value_2 = /*daysOfWeek*/ ctx[15];
-				let i;
-
-				for (i = 0; i < each_value_2.length; i += 1) {
-					const child_ctx = get_each_context_2(ctx, each_value_2, i);
-
-					if (each_blocks_1[i]) {
-						each_blocks_1[i].p(child_ctx, dirty);
-					} else {
-						each_blocks_1[i] = create_each_block_2(child_ctx);
-						each_blocks_1[i].c();
-						each_blocks_1[i].m(tr, null);
-					}
-				}
-
-				for (; i < each_blocks_1.length; i += 1) {
-					each_blocks_1[i].d(1);
-				}
-
-				each_blocks_1.length = each_value_2.length;
-			}
-
-			if (dirty & /*month, today, displayedMonth, onClickDay, onContextMenuDay, onHoverDay, getDailyMetadata, sources, selectedId, getWeeklyMetadata, onClickWeek, onContextMenuWeek, onHoverWeek, showWeekNums*/ 18431) {
-				each_value = /*month*/ ctx[14];
-				group_outros();
-				each_blocks = update_keyed_each(each_blocks, dirty, get_key, 1, ctx, each_value, each2_lookup, tbody, outro_and_destroy_block, create_each_block, null, get_each_context);
-				check_outros();
-			}
-		},
-		i(local) {
-			if (current) return;
-			transition_in(nav.$$.fragment, local);
-
-			for (let i = 0; i < each_value.length; i += 1) {
-				transition_in(each_blocks[i]);
-			}
-
-			current = true;
-		},
-		o(local) {
-			transition_out(nav.$$.fragment, local);
-
-			for (let i = 0; i < each_blocks.length; i += 1) {
-				transition_out(each_blocks[i]);
-			}
-
-			current = false;
-		},
-		d(detaching) {
-			if (detaching) detach(div);
-			destroy_component(nav);
-			if (if_block0) if_block0.d();
-			destroy_each(each_blocks_2, detaching);
-			if (if_block1) if_block1.d();
-			destroy_each(each_blocks_1, detaching);
-
-			for (let i = 0; i < each_blocks.length; i += 1) {
-				each_blocks[i].d();
-			}
-		}
-	};
-}
-
-function instance($$self, $$props, $$invalidate) {
-	
-	
-	let { localeData } = $$props;
-	let { showWeekNums = false } = $$props;
-	let { onHoverDay } = $$props;
-	let { onHoverWeek } = $$props;
-	let { onContextMenuDay } = $$props;
-	let { onContextMenuWeek } = $$props;
-	let { onClickDay } = $$props;
-	let { onClickWeek } = $$props;
-	let { sources = [] } = $$props;
-	let { selectedId } = $$props;
-	let { today = window.moment() } = $$props;
-	let { displayedMonth = today } = $$props;
-	let month;
-	let daysOfWeek;
+var root = from_html(`<col/>`);
+var root_1 = from_html(`<th class="svelte-mn35kr">W</th>`);
+var root_2 = from_html(`<th class="svelte-mn35kr"> </th>`);
+var root_3 = from_html(`<tr><!><!></tr>`);
+var root_4 = from_html(`<div id="calendar-container"><!> <table class="calendar svelte-mn35kr"><colgroup><!><!></colgroup><thead><tr><!><!></tr></thead><tbody></tbody></table></div>`);
+
+const $$css = {
+	hash: 'svelte-mn35kr',
+	code: '.container.svelte-mn35kr {--color-background-heading: transparent;--color-background-day: transparent;--color-background-weeknum: transparent;--color-background-weekend: transparent;--color-dot: var(--text-muted);--color-arrow: var(--text-muted);--color-button: var(--text-muted);--color-text-title: var(--text-normal);--color-text-heading: var(--text-muted);--color-text-day: var(--text-normal);--color-text-today: var(--interactive-accent);--color-text-weeknum: var(--text-muted);}.container.svelte-mn35kr {padding:0 8px;}.container.is-mobile.svelte-mn35kr {padding:0;}th.svelte-mn35kr {text-align:center;}.weekend.svelte-mn35kr {background-color:var(--color-background-weekend);}.calendar.svelte-mn35kr {border-collapse:collapse;width:100%;}th.svelte-mn35kr {background-color:var(--color-background-heading);color:var(--color-text-heading);font-size:0.6em;letter-spacing:1px;padding:4px;text-transform:uppercase;}'
+};
+
+function Calendar($$anchor, $$props) {
+	push($$props, false);
+	append_styles$1($$anchor, $$css);
+
+	// Localization
+	let localeData = prop($$props, 'localeData', 9);
+
+	// Settings
+	let showWeekNums = prop($$props, 'showWeekNums', 9, false);
+
+	// Event Handlers
+	let onHoverDay = prop($$props, 'onHoverDay', 9);
+
+	let onHoverWeek = prop($$props, 'onHoverWeek', 9);
+	let onContextMenuDay = prop($$props, 'onContextMenuDay', 9);
+	let onContextMenuWeek = prop($$props, 'onContextMenuWeek', 9);
+	let onClickDay = prop($$props, 'onClickDay', 9);
+	let onClickWeek = prop($$props, 'onClickWeek', 9);
+
+	// External sources (All optional)
+	let sources = prop($$props, 'sources', 25, () => []);
+
+	let selectedId = prop($$props, 'selectedId', 9);
+
+	// Override-able local state
+	let today = prop($$props, 'today', 25, () => window.moment());
+
+	let displayedMonth = prop($$props, 'displayedMonth', 29, today);
+	let month = mutable_source(void 0, true);
+	let daysOfWeek = mutable_source(void 0, true);
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	let isMobile = window.app.isMobile;
 
+	// Exports
 	function incrementDisplayedMonth() {
-		$$invalidate(0, displayedMonth = displayedMonth.clone().add(1, "month"));
+		displayedMonth(displayedMonth().clone().add(1, "month"));
 	}
 
 	function decrementDisplayedMonth() {
-		$$invalidate(0, displayedMonth = displayedMonth.clone().subtract(1, "month"));
+		displayedMonth(displayedMonth().clone().subtract(1, "month"));
 	}
 
 	function resetDisplayedMonth() {
-		$$invalidate(0, displayedMonth = today.clone());
+		displayedMonth(today().clone());
 	}
 
-	$$self.$$set = $$props => {
-		if ("localeData" in $$props) $$invalidate(17, localeData = $$props.localeData);
-		if ("showWeekNums" in $$props) $$invalidate(1, showWeekNums = $$props.showWeekNums);
-		if ("onHoverDay" in $$props) $$invalidate(2, onHoverDay = $$props.onHoverDay);
-		if ("onHoverWeek" in $$props) $$invalidate(3, onHoverWeek = $$props.onHoverWeek);
-		if ("onContextMenuDay" in $$props) $$invalidate(4, onContextMenuDay = $$props.onContextMenuDay);
-		if ("onContextMenuWeek" in $$props) $$invalidate(5, onContextMenuWeek = $$props.onContextMenuWeek);
-		if ("onClickDay" in $$props) $$invalidate(6, onClickDay = $$props.onClickDay);
-		if ("onClickWeek" in $$props) $$invalidate(7, onClickWeek = $$props.onClickWeek);
-		if ("sources" in $$props) $$invalidate(8, sources = $$props.sources);
-		if ("selectedId" in $$props) $$invalidate(9, selectedId = $$props.selectedId);
-		if ("today" in $$props) $$invalidate(10, today = $$props.today);
-		if ("displayedMonth" in $$props) $$invalidate(0, displayedMonth = $$props.displayedMonth);
-	};
+	function goToToday() {
+		resetDisplayedMonth();
 
-	$$self.$$.update = () => {
-		if ($$self.$$.dirty & /*displayedMonth, localeData*/ 131073) {
-			$$invalidate(14, month = getMonth(displayedMonth, localeData));
+		if (onClickDay()) {
+			onClickDay()(today().clone().startOf("day"), false);
 		}
+	}
 
-		if ($$self.$$.dirty & /*today, localeData*/ 132096) {
-			$$invalidate(15, daysOfWeek = getDaysOfWeek(today, localeData));
+	legacy_pre_effect(
+		() => (
+			deep_read_state(displayedMonth()),
+			deep_read_state(localeData())
+		),
+		() => {
+			set(month, getMonth(displayedMonth(), localeData()));
 		}
-	};
+	);
 
-	return [
-		displayedMonth,
-		showWeekNums,
-		onHoverDay,
-		onHoverWeek,
-		onContextMenuDay,
-		onContextMenuWeek,
-		onClickDay,
-		onClickWeek,
-		sources,
-		selectedId,
-		today,
+	legacy_pre_effect(
+		() => (
+			deep_read_state(today()),
+			deep_read_state(localeData())
+		),
+		() => {
+			set(daysOfWeek, getDaysOfWeek(today(), localeData()));
+		}
+	);
+
+	legacy_pre_effect_reset();
+
+	var $$exports = {
 		incrementDisplayedMonth,
 		decrementDisplayedMonth,
 		resetDisplayedMonth,
-		month,
-		daysOfWeek,
-		isMobile,
-		localeData
-	];
-}
+		goToToday
+	};
 
-class Calendar extends SvelteComponent {
-	constructor(options) {
-		super();
-		if (!document.getElementById("svelte-pcimu8-style")) add_css();
+	init(true);
 
-		init(this, options, instance, create_fragment, not_equal, {
-			localeData: 17,
-			showWeekNums: 1,
-			onHoverDay: 2,
-			onHoverWeek: 3,
-			onContextMenuDay: 4,
-			onContextMenuWeek: 5,
-			onClickDay: 6,
-			onClickWeek: 7,
-			sources: 8,
-			selectedId: 9,
-			today: 10,
-			displayedMonth: 0,
-			incrementDisplayedMonth: 11,
-			decrementDisplayedMonth: 12,
-			resetDisplayedMonth: 13
+	var div = root_4();
+	let classes;
+	var node = child(div);
+
+	Nav(node, {
+		get today() {
+			return today();
+		},
+
+		get displayedMonth() {
+			return displayedMonth();
+		},
+		incrementDisplayedMonth,
+		decrementDisplayedMonth,
+		resetDisplayedMonth,
+		onClickToday: goToToday
+	});
+
+	var table = sibling(node, 2);
+	var colgroup = child(table);
+	var node_1 = child(colgroup);
+
+	{
+		var consequent = ($$anchor) => {
+			var col = root();
+
+			append($$anchor, col);
+		};
+
+		if_block(node_1, ($$render) => {
+			if (showWeekNums()) $$render(consequent);
 		});
 	}
 
-	get incrementDisplayedMonth() {
-		return this.$$.ctx[11];
+	var node_2 = sibling(node_1);
+
+	each(node_2, 1, () => (get(month), untrack(() => get(month)[1].days)), index, ($$anchor, date) => {
+		var col_1 = root();
+		let classes_1;
+
+		template_effect(($0) => classes_1 = set_class(col_1, 1, 'svelte-mn35kr', null, classes_1, $0), [() => ({ weekend: isWeekend(get(date)) })]);
+		append($$anchor, col_1);
+	});
+
+	var thead = sibling(colgroup);
+	var tr = child(thead);
+	var node_3 = child(tr);
+
+	{
+		var consequent_1 = ($$anchor) => {
+			var th = root_1();
+
+			append($$anchor, th);
+		};
+
+		if_block(node_3, ($$render) => {
+			if (showWeekNums()) $$render(consequent_1);
+		});
 	}
 
-	get decrementDisplayedMonth() {
-		return this.$$.ctx[12];
-	}
+	var node_4 = sibling(node_3);
 
-	get resetDisplayedMonth() {
-		return this.$$.ctx[13];
-	}
+	each(node_4, 1, () => get(daysOfWeek), index, ($$anchor, dayOfWeek) => {
+		var th_1 = root_2();
+		var text = child(th_1);
+		template_effect(() => set_text(text, get(dayOfWeek)));
+		append($$anchor, th_1);
+	});
+
+	var tbody = sibling(thead);
+
+	each(tbody, 5, () => get(month), (week) => week.weekNum, ($$anchor, week) => {
+		var tr_1 = root_3();
+		var node_5 = child(tr_1);
+
+		{
+			var consequent_2 = ($$anchor) => {
+				{
+					let $0 = derived_safe_equal(() => (
+						deep_read_state(getWeeklyMetadata),
+						deep_read_state(sources()),
+						get(week),
+						deep_read_state(today()),
+						untrack(() => getWeeklyMetadata(sources(), get(week).days[0], today()))
+					));
+
+					WeekNum($$anchor, spread_props(() => get(week), {
+						get metadata() {
+							return get($0);
+						},
+
+						get onClick() {
+							return onClickWeek();
+						},
+
+						get onContextMenu() {
+							return onContextMenuWeek();
+						},
+
+						get onHover() {
+							return onHoverWeek();
+						},
+
+						get selectedId() {
+							return selectedId();
+						}
+					}));
+				}
+			};
+
+			if_block(node_5, ($$render) => {
+				if (showWeekNums()) $$render(consequent_2);
+			});
+		}
+
+		var node_6 = sibling(node_5);
+
+		each(node_6, 1, () => (get(week), untrack(() => get(week).days)), (day) => day.format(), ($$anchor, day) => {
+			{
+				let $0 = derived_safe_equal(() => (
+					deep_read_state(getDailyMetadata),
+					deep_read_state(sources()),
+					get(day),
+					deep_read_state(today()),
+					untrack(() => getDailyMetadata(sources(), get(day), today()))
+				));
+
+				Day($$anchor, {
+					get date() {
+						return get(day);
+					},
+
+					get today() {
+						return today();
+					},
+
+					get displayedMonth() {
+						return displayedMonth();
+					},
+
+					get onClick() {
+						return onClickDay();
+					},
+
+					get onContextMenu() {
+						return onContextMenuDay();
+					},
+
+					get onHover() {
+						return onHoverDay();
+					},
+
+					get metadata() {
+						return get($0);
+					},
+
+					get selectedId() {
+						return selectedId();
+					}
+				});
+			}
+		});
+		append($$anchor, tr_1);
+	});
+	template_effect(() => classes = set_class(div, 1, 'container svelte-mn35kr', null, classes, { 'is-mobile': isMobile }));
+	append($$anchor, div);
+	bind_prop($$props, 'incrementDisplayedMonth', incrementDisplayedMonth);
+	bind_prop($$props, 'decrementDisplayedMonth', decrementDisplayedMonth);
+	bind_prop($$props, 'resetDisplayedMonth', resetDisplayedMonth);
+	bind_prop($$props, 'goToToday', goToToday);
+
+	return pop($$exports);
 }
 
 const langToMomentLocale = {
