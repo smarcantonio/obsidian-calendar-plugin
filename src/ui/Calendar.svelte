@@ -53,7 +53,8 @@
   });
 </script>
 
-<CalendarBase
+<svelte:component
+  this={CalendarBase}
   {sources}
   {today}
   {onHoverDay}

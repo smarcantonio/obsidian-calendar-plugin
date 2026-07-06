@@ -17,11 +17,18 @@ export default {
     svelte({
       emitCss: false,
       preprocess: autoPreprocess(),
+      compilerOptions: {
+        runes: false,
+        compatibility: {
+          componentApi: 4,
+        },
+      },
     }),
     typescript({ sourceMap: env.env === "DEV", noEmitOnError: false }),
     resolve({
       browser: true,
       dedupe: ["svelte"],
+      exportConditions: ["svelte"],
     }),
     commonjs({
       include: "node_modules/**",
