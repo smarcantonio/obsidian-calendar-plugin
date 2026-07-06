@@ -9317,11 +9317,11 @@ function Arrow($$anchor, $$props) {
 	return pop($$exports);
 }
 
-var root$2 = from_html(`<div><h3 class="title svelte-x5k1ew"><span class="month svelte-x5k1ew"> </span> <span class="year svelte-x5k1ew"> </span></h3> <div class="right-nav svelte-x5k1ew"><!> <div class="reset-button svelte-x5k1ew"> </div> <!></div></div>`);
+var root$2 = from_html(`<div><h3 class="title svelte-x5k1ew"><span class="month svelte-x5k1ew"> </span> <span class="year svelte-x5k1ew"> </span></h3> <div class="right-nav svelte-x5k1ew"><!> <div> </div> <!></div></div>`);
 
 const $$css$2 = {
 	hash: 'svelte-x5k1ew',
-	code: '.nav.svelte-x5k1ew {align-items:center;display:flex;margin:0.6em 0 1em;padding:0 8px;width:100%;}.nav.is-mobile.svelte-x5k1ew {padding:0;}.title.svelte-x5k1ew {color:var(--color-text-title);font-size:1.5em;margin:0;}.is-mobile.svelte-x5k1ew .title:where(.svelte-x5k1ew) {font-size:1.3em;}.month.svelte-x5k1ew {font-weight:500;text-transform:capitalize;}.year.svelte-x5k1ew {color:var(--interactive-accent);}.right-nav.svelte-x5k1ew {display:flex;justify-content:center;margin-left:auto;}.reset-button.svelte-x5k1ew {cursor:pointer;border-radius:4px;color:var(--text-muted);font-size:0.7em;font-weight:600;letter-spacing:1px;margin:0 4px;padding:0px 4px;text-transform:uppercase;}.is-mobile.svelte-x5k1ew .reset-button:where(.svelte-x5k1ew) {display:none;}'
+	code: '.nav.svelte-x5k1ew {align-items:center;display:flex;margin:0.6em 0 1em;padding:0 8px;width:100%;}.nav.is-mobile.svelte-x5k1ew {padding:0;}.title.svelte-x5k1ew {color:var(--color-text-title);font-size:1.5em;margin:0;}.is-mobile.svelte-x5k1ew .title:where(.svelte-x5k1ew) {font-size:1.3em;}.month.svelte-x5k1ew {font-weight:500;text-transform:capitalize;}.year.svelte-x5k1ew {color:var(--interactive-accent);}.right-nav.svelte-x5k1ew {display:flex;justify-content:center;margin-left:auto;}.reset-button.svelte-x5k1ew {cursor:pointer;border-radius:4px;color:var(--text-muted);font-size:0.7em;font-weight:600;letter-spacing:1px;margin:0 4px;padding:0px 4px;text-transform:uppercase;transition:background-color 0.1s ease-in;}.reset-button.svelte-x5k1ew:hover {background-color:var(--interactive-hover);}.reset-button.active.svelte-x5k1ew {color:var(--text-on-accent);background-color:var(--interactive-accent);}.reset-button.active.svelte-x5k1ew:hover {background-color:var(--interactive-accent-hover);}.is-mobile.svelte-x5k1ew .reset-button:where(.svelte-x5k1ew) {display:none;}'
 };
 
 function Nav($$anchor, $$props) {
@@ -9332,6 +9332,7 @@ function Nav($$anchor, $$props) {
 
 	let displayedMonth = prop($$props, 'displayedMonth', 12);
 	let today = prop($$props, 'today', 12);
+	let selectedId = prop($$props, 'selectedId', 12);
 	let resetDisplayedMonth = prop($$props, 'resetDisplayedMonth', 12);
 	let incrementDisplayedMonth = prop($$props, 'incrementDisplayedMonth', 12);
 	let decrementDisplayedMonth = prop($$props, 'decrementDisplayedMonth', 12);
@@ -9359,6 +9360,15 @@ function Nav($$anchor, $$props) {
 
 		set today($$value) {
 			today($$value);
+			flushSync();
+		},
+
+		get selectedId() {
+			return selectedId();
+		},
+
+		set selectedId($$value) {
+			selectedId($$value);
 			flushSync();
 		},
 
@@ -9429,6 +9439,7 @@ function Nav($$anchor, $$props) {
 	});
 
 	var div_2 = sibling(node, 2);
+	let classes_1;
 	var text_2 = child(div_2, true);
 
 	reset(div_2);
@@ -9447,10 +9458,11 @@ function Nav($$anchor, $$props) {
 	reset(div);
 
 	template_effect(
-		($0, $1) => {
+		($0, $1, $2) => {
 			classes = set_class(div, 1, 'nav svelte-x5k1ew', null, classes, { 'is-mobile': isMobile });
 			set_text(text, $0);
 			set_text(text_1, $1);
+			classes_1 = set_class(div_2, 1, 'reset-button svelte-x5k1ew', null, classes_1, $2);
 			set_text(text_2, todayDisplayStr);
 		},
 		[
@@ -9462,7 +9474,8 @@ function Nav($$anchor, $$props) {
 			() => (
 				deep_read_state(displayedMonth()),
 				untrack(() => displayedMonth().format("YYYY"))
-			)
+			),
+			() => ({ active: selectedId() === mainExports.getDateUID(today(), 'day') })
 		]
 	);
 
@@ -9893,6 +9906,10 @@ function Calendar($$anchor, $$props) {
 
 		get displayedMonth() {
 			return displayedMonth();
+		},
+
+		get selectedId() {
+			return selectedId();
 		},
 		incrementDisplayedMonth,
 		decrementDisplayedMonth,

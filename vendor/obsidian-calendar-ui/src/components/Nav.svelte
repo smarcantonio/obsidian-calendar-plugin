@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { Moment } from "moment";
+  import { getDateUID } from "obsidian-daily-notes-interface";
 
   import Arrow from "./Arrow.svelte";
 
   export let displayedMonth: Moment;
   export let today: Moment;
+  export let selectedId: string;
 
   export let resetDisplayedMonth: () => void;
   export let incrementDisplayedMonth: () => void;
@@ -29,7 +31,11 @@
       onClick="{decrementDisplayedMonth}"
       tooltip="Previous Month"
     />
-    <div class="reset-button" on:click="{onClickToday || resetDisplayedMonth}">
+    <div
+      class="reset-button"
+      class:active="{selectedId === getDateUID(today, 'day')}"
+      on:click="{onClickToday || resetDisplayedMonth}"
+    >
       {todayDisplayStr}
     </div>
     <Arrow
@@ -88,6 +94,20 @@
     margin: 0 4px;
     padding: 0px 4px;
     text-transform: uppercase;
+    transition: background-color 0.1s ease-in;
+  }
+
+  .reset-button:hover {
+    background-color: var(--interactive-hover);
+  }
+
+  .reset-button.active {
+    color: var(--text-on-accent);
+    background-color: var(--interactive-accent);
+  }
+
+  .reset-button.active:hover {
+    background-color: var(--interactive-accent-hover);
   }
 
   .is-mobile .reset-button {

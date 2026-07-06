@@ -74,6 +74,7 @@
   <Nav
     today="{today}"
     displayedMonth="{displayedMonth}"
+    selectedId="{selectedId}"
     incrementDisplayedMonth="{incrementDisplayedMonth}"
     decrementDisplayedMonth="{decrementDisplayedMonth}"
     resetDisplayedMonth="{resetDisplayedMonth}"
