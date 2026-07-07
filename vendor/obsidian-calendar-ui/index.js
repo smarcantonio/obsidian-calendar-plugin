@@ -8372,7 +8372,7 @@ var root$3 = from_html(`<button type="button"><svg focusable="false" role="img" 
 
 const $$css$3 = {
 	hash: 'svelte-wrk2fw',
-	code: '.arrow.svelte-wrk2fw {align-items:center;background:transparent;border:none;cursor:pointer;display:flex;justify-content:center;padding:0;width:24px;}.arrow.is-mobile.svelte-wrk2fw {width:32px;}.right.svelte-wrk2fw {transform:rotate(180deg);}.arrow.svelte-wrk2fw svg:where(.svelte-wrk2fw) {color:var(--color-arrow);height:16px;width:16px;}'
+	code: '.arrow.svelte-wrk2fw {align-items:center;appearance:none;background:transparent;border:none;box-shadow:none;cursor:pointer;display:flex;justify-content:center;padding:0;text-shadow:none;width:24px;}.arrow.is-mobile.svelte-wrk2fw {width:32px;}.right.svelte-wrk2fw {transform:rotate(180deg);}.arrow.svelte-wrk2fw svg:where(.svelte-wrk2fw) {color:var(--color-arrow);height:16px;width:16px;}'
 };
 
 function Arrow($$anchor, $$props) {
@@ -8404,7 +8404,7 @@ var root$2 = from_html(`<div><button class="title svelte-x5k1ew" type="button" a
 
 const $$css$2 = {
 	hash: 'svelte-x5k1ew',
-	code: '.nav.svelte-x5k1ew {align-items:center;display:flex;margin:0.6em 0 1em;padding:0 8px;width:100%;}.nav.is-mobile.svelte-x5k1ew {padding:0;}.title.svelte-x5k1ew {background:transparent;border:none;color:var(--color-text-title);cursor:pointer;font-size:1.5em;margin:0;padding:0;text-align:left;}.is-mobile.svelte-x5k1ew .title:where(.svelte-x5k1ew) {font-size:1.3em;}.month.svelte-x5k1ew {font-weight:500;text-transform:capitalize;}.year.svelte-x5k1ew {color:var(--interactive-accent);}.right-nav.svelte-x5k1ew {display:flex;justify-content:center;margin-left:auto;}.reset-button.svelte-x5k1ew {background:transparent;border:none;cursor:pointer;border-radius:4px;color:var(--text-muted);font-size:0.7em;font-weight:600;letter-spacing:1px;margin:0 4px;padding:0px 4px;text-transform:uppercase;transition:background-color 0.1s ease-in;}.reset-button.svelte-x5k1ew:hover {background-color:var(--interactive-hover);}.reset-button.active.svelte-x5k1ew {color:var(--text-on-accent);background-color:var(--interactive-accent);}.reset-button.active.svelte-x5k1ew:hover {background-color:var(--interactive-accent-hover);}.is-mobile.svelte-x5k1ew .reset-button:where(.svelte-x5k1ew) {display:none;}'
+	code: '.nav.svelte-x5k1ew {align-items:center;display:flex;margin:0.6em 0 1em;padding:0 8px;width:100%;}.nav.is-mobile.svelte-x5k1ew {padding:0;}.title.svelte-x5k1ew {appearance:none;background:transparent;border:none;box-shadow:none;color:var(--color-text-title);cursor:pointer;font-size:1.5em;margin:0;padding:0;text-align:left;}.is-mobile.svelte-x5k1ew .title:where(.svelte-x5k1ew) {font-size:1.3em;}.month.svelte-x5k1ew {font-weight:500;text-transform:capitalize;}.year.svelte-x5k1ew {color:var(--interactive-accent);}.right-nav.svelte-x5k1ew {display:flex;justify-content:center;margin-left:auto;}.reset-button.svelte-x5k1ew {appearance:none;background:transparent;border:none;box-shadow:none;cursor:pointer;border-radius:4px;color:var(--text-muted);font-size:0.7em;font-weight:600;letter-spacing:1px;margin:0 4px;padding:0px 4px;text-transform:uppercase;text-shadow:none;transition:background-color 0.1s ease-in;}.reset-button.svelte-x5k1ew:hover {background-color:var(--interactive-hover);}.reset-button.active.svelte-x5k1ew {color:var(--text-on-accent);background-color:var(--interactive-accent);}.reset-button.active.svelte-x5k1ew:hover {background-color:var(--interactive-accent-hover);}.is-mobile.svelte-x5k1ew .reset-button:where(.svelte-x5k1ew) {display:none;}'
 };
 
 function Nav($$anchor, $$props) {
@@ -8500,7 +8500,7 @@ var root_1$1 = from_html(`<td class="svelte-131chnd"><!></td>`);
 
 const $$css$1 = {
 	hash: 'svelte-131chnd',
-	code: 'td.svelte-131chnd {border-right:1px solid var(--background-modifier-border);}.week-num.svelte-131chnd {background-color:var(--color-background-weeknum);border:none;border-radius:4px;color:var(--color-text-weeknum);cursor:pointer;display:block;font-size:0.65em;height:100%;padding:4px;text-align:center;transition:background-color 0.1s ease-in, color 0.1s ease-in;vertical-align:baseline;width:100%;}.week-num.svelte-131chnd:hover {background-color:var(--interactive-hover);}.week-num.active.svelte-131chnd:hover {background-color:var(--interactive-accent-hover);}.active.svelte-131chnd {color:var(--text-on-accent);background-color:var(--interactive-accent);}.dot-container.svelte-131chnd {display:flex;flex-wrap:wrap;justify-content:center;line-height:6px;min-height:6px;}'
+	code: 'td.svelte-131chnd {border-right:1px solid var(--background-modifier-border);}.week-num.svelte-131chnd {appearance:none;background-color:var(--color-background-weeknum);border:none;border-radius:4px;box-shadow:none;color:var(--color-text-weeknum);cursor:pointer;display:block;font-size:0.65em;height:100%;padding:4px;text-align:center;text-shadow:none;transition:background-color 0.1s ease-in, color 0.1s ease-in;vertical-align:baseline;width:100%;}.week-num.svelte-131chnd:hover {background-color:var(--interactive-hover);}.week-num.active.svelte-131chnd:hover {background-color:var(--interactive-accent-hover);}.active.svelte-131chnd {color:var(--text-on-accent);background-color:var(--interactive-accent);}.dot-container.svelte-131chnd {display:flex;flex-wrap:wrap;justify-content:center;line-height:6px;min-height:6px;}'
 };
 
 function WeekNum($$anchor, $$props) {
@@ -8637,10 +8637,10 @@ function Calendar($$anchor, $$props) {
 	append_styles$1($$anchor, $$css);
 
 	// Localization
-	let localeData = prop($$props, 'localeData', 9);
+	let localeData = prop($$props, 'localeData', 13);
 
 	// Settings
-	let showWeekNums = prop($$props, 'showWeekNums', 9, false);
+	let showWeekNums = prop($$props, 'showWeekNums', 13, false);
 
 	// Event Handlers
 	let onHoverDay = prop($$props, 'onHoverDay', 9);
@@ -8654,10 +8654,10 @@ function Calendar($$anchor, $$props) {
 	// External sources (All optional)
 	let sources = prop($$props, 'sources', 25, () => []);
 
-	let selectedId = prop($$props, 'selectedId', 9);
+	let selectedId = prop($$props, 'selectedId', 13);
 
 	// Override-able local state
-	let today = prop($$props, 'today', 25, () => window.moment());
+	let today = prop($$props, 'today', 29, () => window.moment());
 
 	let displayedMonth = prop($$props, 'displayedMonth', 29, today);
 	let month = mutable_source(void 0, true);
@@ -8687,6 +8687,28 @@ function Calendar($$anchor, $$props) {
 		}
 	}
 
+	function syncExternalState(state) {
+		if (state.today !== undefined) {
+			today(state.today);
+		}
+
+		if (state.localeData !== undefined) {
+			localeData(state.localeData);
+		}
+
+		if (state.showWeekNums !== undefined) {
+			showWeekNums(state.showWeekNums);
+		}
+
+		if (state.selectedId !== undefined) {
+			selectedId(state.selectedId);
+		}
+
+		if (state.displayedMonth !== undefined) {
+			displayedMonth(state.displayedMonth);
+		}
+	}
+
 	legacy_pre_effect(
 		() => (
 			deep_read_state(displayedMonth()),
@@ -8713,7 +8735,8 @@ function Calendar($$anchor, $$props) {
 		incrementDisplayedMonth,
 		decrementDisplayedMonth,
 		resetDisplayedMonth,
-		goToToday
+		goToToday,
+		syncExternalState
 	};
 
 	init(true);
@@ -8892,6 +8915,7 @@ function Calendar($$anchor, $$props) {
 	bind_prop($$props, 'decrementDisplayedMonth', decrementDisplayedMonth);
 	bind_prop($$props, 'resetDisplayedMonth', resetDisplayedMonth);
 	bind_prop($$props, 'goToToday', goToToday);
+	bind_prop($$props, 'syncExternalState', syncExternalState);
 
 	return pop($$exports);
 }

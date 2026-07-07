@@ -30,12 +30,15 @@
 <style>
   .arrow {
     align-items: center;
+    appearance: none;
     background: transparent;
     border: none;
+    box-shadow: none;
     cursor: pointer;
     display: flex;
     justify-content: center;
     padding: 0;
+    text-shadow: none;
     width: 24px;
   }
 

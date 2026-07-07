@@ -68,6 +68,30 @@
       onClickDay(today.clone().startOf("day"), false);
     }
   }
+
+  export function syncExternalState(state: {
+    today?: Moment;
+    localeData?: Locale;
+    showWeekNums?: boolean;
+    selectedId?: string;
+    displayedMonth?: Moment;
+  }) {
+    if (state.today !== undefined) {
+      today = state.today;
+    }
+    if (state.localeData !== undefined) {
+      localeData = state.localeData;
+    }
+    if (state.showWeekNums !== undefined) {
+      showWeekNums = state.showWeekNums;
+    }
+    if (state.selectedId !== undefined) {
+      selectedId = state.selectedId;
+    }
+    if (state.displayedMonth !== undefined) {
+      displayedMonth = state.displayedMonth;
+    }
+  }
 </script>
 
 <div id="calendar-container" class="container" class:is-mobile="{isMobile}">

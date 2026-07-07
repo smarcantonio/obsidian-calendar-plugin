@@ -66,8 +66,10 @@
   }
 
   .title {
+    appearance: none;
     background: transparent;
     border: none;
+    box-shadow: none;
     color: var(--color-text-title);
     cursor: pointer;
     font-size: 1.5em;
@@ -96,8 +98,10 @@
   }
 
   .reset-button {
+    appearance: none;
     background: transparent;
     border: none;
+    box-shadow: none;
     cursor: pointer;
     border-radius: 4px;
     color: var(--text-muted);
@@ -107,6 +111,7 @@
     margin: 0 4px;
     padding: 0px 4px;
     text-transform: uppercase;
+    text-shadow: none;
     transition: background-color 0.1s ease-in;
   }
 

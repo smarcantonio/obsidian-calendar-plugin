@@ -57,9 +57,11 @@
   }
 
   .week-num {
+    appearance: none;
     background-color: var(--color-background-weeknum);
     border: none;
     border-radius: 4px;
+    box-shadow: none;
     color: var(--color-text-weeknum);
     cursor: pointer;
     display: block;
@@ -67,6 +69,7 @@
     height: 100%;
     padding: 4px;
     text-align: center;
+    text-shadow: none;
     transition: background-color 0.1s ease-in, color 0.1s ease-in;
     vertical-align: baseline;
     width: 100%;

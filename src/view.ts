@@ -30,11 +30,13 @@ import {
 } from "./ui/sources";
 
 type CalendarRuntimeInstance = {
-  today?: Moment;
-  localeData?: unknown;
-  showWeekNums?: boolean;
-  selectedId?: string | null;
-  displayedMonth?: Moment;
+  syncExternalState: (state: {
+    today?: Moment;
+    localeData?: unknown;
+    showWeekNums?: boolean;
+    selectedId?: string | null;
+    displayedMonth?: Moment;
+  }) => void;
 };
 
 export default class CalendarView extends ItemView {
@@ -169,11 +171,11 @@ export default class CalendarView extends ItemView {
           : true;
 
         if (this.calendar) {
-          this.calendar.today = today;
-          this.calendar.localeData = today.localeData();
-          if (shouldKeepCurrentMonthVisible) {
-            this.calendar.displayedMonth = today;
-          }
+          this.calendar.syncExternalState({
+            today,
+            localeData: today.localeData(),
+            ...(shouldKeepCurrentMonthVisible ? { displayedMonth: today } : {}),
+          });
         }
 
         const sameDay = previousToday?.isSame?.(today, "day") ?? false;
@@ -318,10 +320,12 @@ export default class CalendarView extends ItemView {
     }
 
     const now = window.moment();
-    this.calendar.today = now;
-    this.calendar.localeData = now.localeData();
-    this.calendar.showWeekNums = this.settings.showWeeklyNote;
-    this.calendar.selectedId = get(activeFile);
+    this.calendar.syncExternalState({
+      today: now,
+      localeData: now.localeData(),
+      showWeekNums: this.settings.showWeeklyNote,
+      selectedId: get(activeFile),
+    });
   }
 
   public revealActiveNote(): void {
@@ -332,7 +336,7 @@ export default class CalendarView extends ItemView {
       // Check to see if the active note is a daily-note
       let date = getDateFromFile(activeLeaf.view.file, "day");
       if (date) {
-        this.calendar.displayedMonth = date;
+        this.calendar.syncExternalState({ displayedMonth: date });
         return;
       }
 
@@ -340,7 +344,7 @@ export default class CalendarView extends ItemView {
       const { format } = getWeeklyNoteSettings();
       date = moment(activeLeaf.view.file.basename, format, true);
       if (date.isValid()) {
-        this.calendar.displayedMonth = date;
+        this.calendar.syncExternalState({ displayedMonth: date });
         return;
       }
     }
