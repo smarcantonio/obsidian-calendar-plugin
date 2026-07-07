@@ -9041,19 +9041,17 @@ function getStartOfWeek(days) {
 function getMonth(displayedMonth, ..._args) {
     const locale = window.moment().locale();
     const month = [];
-    let week;
     const startOfMonth = displayedMonth.clone().locale(locale).date(1);
     const startOffset = startOfMonth.weekday();
     let date = startOfMonth.clone().subtract(startOffset, "days");
     for (let _day = 0; _day < 42; _day++) {
         if (_day % 7 === 0) {
-            week = {
+            month.push({
                 days: [],
                 weekNum: date.week(),
-            };
-            month.push(week);
+            });
         }
-        week.days.push(date);
+        month[month.length - 1].days.push(date);
         date = date.clone().add(1, "days");
     }
     return month;
@@ -9251,11 +9249,11 @@ function Day($$anchor, $$props) {
 	return pop($$exports);
 }
 
-var root$3 = from_html(`<div><svg focusable="false" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512" class="svelte-wrk2fw"><path fill="currentColor" d="M34.52 239.03L228.87 44.69c9.37-9.37 24.57-9.37 33.94 0l22.67 22.67c9.36 9.36 9.37 24.52.04 33.9L131.49 256l154.02 154.75c9.34 9.38 9.32 24.54-.04 33.9l-22.67 22.67c-9.37 9.37-24.57 9.37-33.94 0L34.52 272.97c-9.37-9.37-9.37-24.57 0-33.94z"></path></svg></div>`);
+var root$3 = from_html(`<button type="button"><svg focusable="false" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512" class="svelte-wrk2fw"><path fill="currentColor" d="M34.52 239.03L228.87 44.69c9.37-9.37 24.57-9.37 33.94 0l22.67 22.67c9.36 9.36 9.37 24.52.04 33.9L131.49 256l154.02 154.75c9.34 9.38 9.32 24.54-.04 33.9l-22.67 22.67c-9.37 9.37-24.57 9.37-33.94 0L34.52 272.97c-9.37-9.37-9.37-24.57 0-33.94z"></path></svg></button>`);
 
 const $$css$3 = {
 	hash: 'svelte-wrk2fw',
-	code: '.arrow.svelte-wrk2fw {align-items:center;cursor:pointer;display:flex;justify-content:center;width:24px;}.arrow.is-mobile.svelte-wrk2fw {width:32px;}.right.svelte-wrk2fw {transform:rotate(180deg);}.arrow.svelte-wrk2fw svg:where(.svelte-wrk2fw) {color:var(--color-arrow);height:16px;width:16px;}'
+	code: '.arrow.svelte-wrk2fw {align-items:center;background:transparent;border:none;cursor:pointer;display:flex;justify-content:center;padding:0;width:24px;}.arrow.is-mobile.svelte-wrk2fw {width:32px;}.right.svelte-wrk2fw {transform:rotate(180deg);}.arrow.svelte-wrk2fw svg:where(.svelte-wrk2fw) {color:var(--color-arrow);height:16px;width:16px;}'
 };
 
 function Arrow($$anchor, $$props) {
@@ -9302,28 +9300,28 @@ function Arrow($$anchor, $$props) {
 		$on: ($$event_name, $$event_cb) => add_legacy_event_listener($$props, $$event_name, $$event_cb)
 	};
 
-	var div = root$3();
+	var button = root$3();
 	let classes;
 
 	template_effect(() => {
-		classes = set_class(div, 1, 'arrow svelte-wrk2fw', null, classes, { 'is-mobile': isMobile, right: direction() === 'right' });
-		set_attribute(div, 'aria-label', tooltip());
+		classes = set_class(button, 1, 'arrow svelte-wrk2fw', null, classes, { 'is-mobile': isMobile, right: direction() === 'right' });
+		set_attribute(button, 'aria-label', tooltip());
 	});
 
-	event('click', div, function (...$$args) {
+	event('click', button, function (...$$args) {
 		onClick()?.apply(this, $$args);
 	});
 
-	append($$anchor, div);
+	append($$anchor, button);
 
 	return pop($$exports);
 }
 
-var root$2 = from_html(`<div><h3 class="title svelte-x5k1ew"><span class="month svelte-x5k1ew"> </span> <span class="year svelte-x5k1ew"> </span></h3> <div class="right-nav svelte-x5k1ew"><!> <div> </div> <!></div></div>`);
+var root$2 = from_html(`<div><button class="title svelte-x5k1ew" type="button" aria-label="Go to current month"><span class="month svelte-x5k1ew"> </span> <span class="year svelte-x5k1ew"> </span></button> <div class="right-nav svelte-x5k1ew"><!> <button type="button"> </button> <!></div></div>`);
 
 const $$css$2 = {
 	hash: 'svelte-x5k1ew',
-	code: '.nav.svelte-x5k1ew {align-items:center;display:flex;margin:0.6em 0 1em;padding:0 8px;width:100%;}.nav.is-mobile.svelte-x5k1ew {padding:0;}.title.svelte-x5k1ew {color:var(--color-text-title);font-size:1.5em;margin:0;}.is-mobile.svelte-x5k1ew .title:where(.svelte-x5k1ew) {font-size:1.3em;}.month.svelte-x5k1ew {font-weight:500;text-transform:capitalize;}.year.svelte-x5k1ew {color:var(--interactive-accent);}.right-nav.svelte-x5k1ew {display:flex;justify-content:center;margin-left:auto;}.reset-button.svelte-x5k1ew {cursor:pointer;border-radius:4px;color:var(--text-muted);font-size:0.7em;font-weight:600;letter-spacing:1px;margin:0 4px;padding:0px 4px;text-transform:uppercase;transition:background-color 0.1s ease-in;}.reset-button.svelte-x5k1ew:hover {background-color:var(--interactive-hover);}.reset-button.active.svelte-x5k1ew {color:var(--text-on-accent);background-color:var(--interactive-accent);}.reset-button.active.svelte-x5k1ew:hover {background-color:var(--interactive-accent-hover);}.is-mobile.svelte-x5k1ew .reset-button:where(.svelte-x5k1ew) {display:none;}'
+	code: '.nav.svelte-x5k1ew {align-items:center;display:flex;margin:0.6em 0 1em;padding:0 8px;width:100%;}.nav.is-mobile.svelte-x5k1ew {padding:0;}.title.svelte-x5k1ew {background:transparent;border:none;color:var(--color-text-title);cursor:pointer;font-size:1.5em;margin:0;padding:0;text-align:left;}.is-mobile.svelte-x5k1ew .title:where(.svelte-x5k1ew) {font-size:1.3em;}.month.svelte-x5k1ew {font-weight:500;text-transform:capitalize;}.year.svelte-x5k1ew {color:var(--interactive-accent);}.right-nav.svelte-x5k1ew {display:flex;justify-content:center;margin-left:auto;}.reset-button.svelte-x5k1ew {background:transparent;border:none;cursor:pointer;border-radius:4px;color:var(--text-muted);font-size:0.7em;font-weight:600;letter-spacing:1px;margin:0 4px;padding:0px 4px;text-transform:uppercase;transition:background-color 0.1s ease-in;}.reset-button.svelte-x5k1ew:hover {background-color:var(--interactive-hover);}.reset-button.active.svelte-x5k1ew {color:var(--text-on-accent);background-color:var(--interactive-accent);}.reset-button.active.svelte-x5k1ew:hover {background-color:var(--interactive-accent-hover);}.is-mobile.svelte-x5k1ew .reset-button:where(.svelte-x5k1ew) {display:none;}'
 };
 
 function Nav($$anchor, $$props) {
@@ -9417,8 +9415,8 @@ function Nav($$anchor, $$props) {
 
 	var div = root$2();
 	let classes;
-	var h3 = child(div);
-	var span = child(h3);
+	var button = child(div);
+	var span = child(button);
 	var text = child(span, true);
 
 	reset(span);
@@ -9427,9 +9425,9 @@ function Nav($$anchor, $$props) {
 	var text_1 = child(span_1, true);
 
 	reset(span_1);
-	reset(h3);
+	reset(button);
 
-	var div_1 = sibling(h3, 2);
+	var div_1 = sibling(button, 2);
 	var node = child(div_1);
 
 	Arrow(node, {
@@ -9440,13 +9438,13 @@ function Nav($$anchor, $$props) {
 		tooltip: 'Previous Month'
 	});
 
-	var div_2 = sibling(node, 2);
+	var button_1 = sibling(node, 2);
 	let classes_1;
-	var text_2 = child(div_2, true);
+	var text_2 = child(button_1, true);
 
-	reset(div_2);
+	reset(button_1);
 
-	var node_1 = sibling(div_2, 2);
+	var node_1 = sibling(button_1, 2);
 
 	Arrow(node_1, {
 		direction: 'right',
@@ -9464,7 +9462,7 @@ function Nav($$anchor, $$props) {
 			classes = set_class(div, 1, 'nav svelte-x5k1ew', null, classes, { 'is-mobile': isMobile });
 			set_text(text, $0);
 			set_text(text_1, $1);
-			classes_1 = set_class(div_2, 1, 'reset-button svelte-x5k1ew', null, classes_1, $2);
+			classes_1 = set_class(button_1, 1, 'reset-button svelte-x5k1ew', null, classes_1, $2);
 			set_text(text_2, todayDisplayStr);
 		},
 		[
@@ -9481,11 +9479,11 @@ function Nav($$anchor, $$props) {
 		]
 	);
 
-	event('click', h3, function (...$$args) {
+	event('click', button, function (...$$args) {
 		resetDisplayedMonth()?.apply(this, $$args);
 	});
 
-	event('click', div_2, function (...$$args) {
+	event('click', button_1, function (...$$args) {
 		(onClickToday() || resetDisplayedMonth())?.apply(this, $$args);
 	});
 
@@ -9494,12 +9492,12 @@ function Nav($$anchor, $$props) {
 	return pop($$exports);
 }
 
-var root$1 = from_html(`<div> <div class="dot-container svelte-131chnd"></div></div>`);
+var root$1 = from_html(`<button type="button"> <div class="dot-container svelte-131chnd"></div></button>`);
 var root_1$1 = from_html(`<td class="svelte-131chnd"><!></td>`);
 
 const $$css$1 = {
 	hash: 'svelte-131chnd',
-	code: 'td.svelte-131chnd {border-right:1px solid var(--background-modifier-border);}.week-num.svelte-131chnd {background-color:var(--color-background-weeknum);border-radius:4px;color:var(--color-text-weeknum);cursor:pointer;font-size:0.65em;height:100%;padding:4px;text-align:center;transition:background-color 0.1s ease-in, color 0.1s ease-in;vertical-align:baseline;}.week-num.svelte-131chnd:hover {background-color:var(--interactive-hover);}.week-num.active.svelte-131chnd:hover {background-color:var(--interactive-accent-hover);}.active.svelte-131chnd {color:var(--text-on-accent);background-color:var(--interactive-accent);}.dot-container.svelte-131chnd {display:flex;flex-wrap:wrap;justify-content:center;line-height:6px;min-height:6px;}'
+	code: 'td.svelte-131chnd {border-right:1px solid var(--background-modifier-border);}.week-num.svelte-131chnd {background-color:var(--color-background-weeknum);border:none;border-radius:4px;color:var(--color-text-weeknum);cursor:pointer;display:block;font-size:0.65em;height:100%;padding:4px;text-align:center;transition:background-color 0.1s ease-in, color 0.1s ease-in;vertical-align:baseline;width:100%;}.week-num.svelte-131chnd:hover {background-color:var(--interactive-hover);}.week-num.active.svelte-131chnd:hover {background-color:var(--interactive-accent-hover);}.active.svelte-131chnd {color:var(--text-on-accent);background-color:var(--interactive-accent);}.dot-container.svelte-131chnd {display:flex;flex-wrap:wrap;justify-content:center;line-height:6px;min-height:6px;}'
 };
 
 function WeekNum($$anchor, $$props) {
@@ -9611,13 +9609,13 @@ function WeekNum($$anchor, $$props) {
 		$$slots: {
 			default: ($$anchor, $$slotProps) => {
 				const metadata = derived_safe_equal(() => $$slotProps.metadata);
-				var div = root$1();
+				var button = root$1();
 				let classes;
-				var text = child(div);
-				var div_1 = sibling(text);
+				var text = child(button);
+				var div = sibling(text);
 
 				each(
-					div_1,
+					div,
 					5,
 					() => (
 						deep_read_state(get(metadata)),
@@ -9629,12 +9627,12 @@ function WeekNum($$anchor, $$props) {
 					}
 				);
 
-				reset(div_1);
 				reset(div);
+				reset(button);
 
 				template_effect(
 					($0, $1) => {
-						classes = set_class(div, 1, $0, 'svelte-131chnd', classes, $1);
+						classes = set_class(button, 1, $0, 'svelte-131chnd', classes, $1);
 						set_text(text, `${weekNum() ?? ''} `);
 					},
 					[
@@ -9646,19 +9644,19 @@ function WeekNum($$anchor, $$props) {
 					]
 				);
 
-				event('click', div, function (...$$args) {
+				event('click', button, function (...$$args) {
 					(onClick() && ((e) => onClick()(get(startOfWeek), isMetaPressed(e))))?.apply(this, $$args);
 				});
 
-				event('contextmenu', div, function (...$$args) {
+				event('contextmenu', button, function (...$$args) {
 					(onContextMenu() && ((e) => onContextMenu()(days()[0], e)))?.apply(this, $$args);
 				});
 
-				event('pointerover', div, function (...$$args) {
+				event('pointerover', button, function (...$$args) {
 					(onHover() && ((e) => onHover()(get(startOfWeek), e.target, isMetaPressed(e))))?.apply(this, $$args);
 				});
 
-				append($$anchor, div);
+				append($$anchor, button);
 			}
 		}
 	});
@@ -9670,23 +9668,30 @@ function WeekNum($$anchor, $$props) {
 }
 
 async function metadataReducer(promisedMetadata) {
-    const meta = {
+    const initialMeta = {
         dots: [],
         classes: [],
         dataAttributes: {},
     };
     const metas = await Promise.all(promisedMetadata);
-    return metas.reduce((acc, meta) => ({
-        classes: [...acc.classes, ...(meta.classes || [])],
-        dataAttributes: Object.assign(acc.dataAttributes, meta.dataAttributes),
-        dots: [...acc.dots, ...(meta.dots || [])],
-    }), meta);
+    return metas.reduce((acc, meta) => {
+        var _a, _b, _c;
+        return ({
+            classes: [...acc.classes, ...((_a = meta.classes) !== null && _a !== void 0 ? _a : [])],
+            dataAttributes: Object.assign(Object.assign({}, acc.dataAttributes), ((_b = meta.dataAttributes) !== null && _b !== void 0 ? _b : {})),
+            dots: [...acc.dots, ...((_c = meta.dots) !== null && _c !== void 0 ? _c : [])],
+        });
+    }, initialMeta);
 }
 function getDailyMetadata(sources, date, ..._args) {
-    return metadataReducer(sources.map((source) => source.getDailyMetadata(date)));
+    return metadataReducer(sources
+        .filter((source) => source.getDailyMetadata)
+        .map((source) => source.getDailyMetadata(date)));
 }
 function getWeeklyMetadata(sources, date, ..._args) {
-    return metadataReducer(sources.map((source) => source.getWeeklyMetadata(date)));
+    return metadataReducer(sources
+        .filter((source) => source.getWeeklyMetadata)
+        .map((source) => source.getWeeklyMetadata(date)));
 }
 
 var root = from_html(`<col/>`);

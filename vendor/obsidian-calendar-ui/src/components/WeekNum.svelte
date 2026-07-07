@@ -32,7 +32,8 @@
 
 <td>
   <MetadataResolver metadata="{metadata}" let:metadata>
-    <div
+    <button
+      type="button"
       class="{`week-num ${metadata.classes.join(' ')}`}"
       class:active="{selectedId === getDateUID(days[0], 'week')}"
       on:click="{onClick && ((e) => onClick(startOfWeek, isMetaPressed(e)))}"
@@ -46,7 +47,7 @@
           <Dot {...dot} />
         {/each}
       </div>
-    </div>
+    </button>
   </MetadataResolver>
 </td>
 
@@ -57,15 +58,18 @@
 
   .week-num {
     background-color: var(--color-background-weeknum);
+    border: none;
     border-radius: 4px;
     color: var(--color-text-weeknum);
     cursor: pointer;
+    display: block;
     font-size: 0.65em;
     height: 100%;
     padding: 4px;
     text-align: center;
     transition: background-color 0.1s ease-in, color 0.1s ease-in;
     vertical-align: baseline;
+    width: 100%;
   }
 
   .week-num:hover {

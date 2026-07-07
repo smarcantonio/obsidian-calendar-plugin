@@ -13,6 +13,13 @@ export default {
     exports: "default",
   },
   external: ["obsidian", "fs", "os", "path"],
+  onwarn(warning, warn) {
+    if (warning.code === "CIRCULAR_DEPENDENCY") {
+      return;
+    }
+
+    warn(warning);
+  },
   plugins: [
     svelte({
       emitCss: false,

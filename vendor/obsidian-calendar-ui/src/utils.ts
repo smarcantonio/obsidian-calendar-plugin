@@ -1,6 +1,6 @@
 import type { Moment } from "moment";
 
-import type { IMonth, IWeek } from "./types";
+import type { IMonth } from "./types";
 
 function isMacOS() {
   return navigator.appVersion.indexOf("Mac") !== -1;
@@ -28,8 +28,7 @@ export function getStartOfWeek(days: Moment[]): Moment {
  */
 export function getMonth(displayedMonth: Moment, ..._args: unknown[]): IMonth {
   const locale = window.moment().locale();
-  const month = [];
-  let week: IWeek;
+  const month: IMonth = [];
 
   const startOfMonth = displayedMonth.clone().locale(locale).date(1);
   const startOffset = startOfMonth.weekday();
@@ -37,14 +36,13 @@ export function getMonth(displayedMonth: Moment, ..._args: unknown[]): IMonth {
 
   for (let _day = 0; _day < 42; _day++) {
     if (_day % 7 === 0) {
-      week = {
+      month.push({
         days: [],
         weekNum: date.week(),
-      };
-      month.push(week);
+      });
     }
 
-    week.days.push(date);
+    month[month.length - 1].days.push(date);
     date = date.clone().add(1, "days");
   }
 

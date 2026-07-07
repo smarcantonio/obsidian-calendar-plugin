@@ -5,19 +5,22 @@ import type { ICalendarSource, IDayMetadata } from "./types";
 async function metadataReducer(
   promisedMetadata: Promise<IDayMetadata>[]
 ): Promise<IDayMetadata> {
-  const meta = {
+  const initialMeta: Required<IDayMetadata> = {
     dots: [],
     classes: [],
     dataAttributes: {},
   };
   const metas = await Promise.all(promisedMetadata);
-  return metas.reduce(
+  return metas.reduce<Required<IDayMetadata>>(
     (acc, meta) => ({
-      classes: [...acc.classes, ...(meta.classes || [])],
-      dataAttributes: Object.assign(acc.dataAttributes, meta.dataAttributes),
-      dots: [...acc.dots, ...(meta.dots || [])],
+      classes: [...acc.classes, ...(meta.classes ?? [])],
+      dataAttributes: {
+        ...acc.dataAttributes,
+        ...(meta.dataAttributes ?? {}),
+      },
+      dots: [...acc.dots, ...(meta.dots ?? [])],
     }),
-    meta
+    initialMeta
   );
 }
 
@@ -27,7 +30,9 @@ export function getDailyMetadata(
   ..._args: unknown[]
 ): Promise<IDayMetadata> {
   return metadataReducer(
-    sources.map((source) => source.getDailyMetadata(date))
+    sources
+      .filter((source) => source.getDailyMetadata)
+      .map((source) => source.getDailyMetadata!(date))
   );
 }
 
@@ -37,6 +42,8 @@ export function getWeeklyMetadata(
   ..._args: unknown[]
 ): Promise<IDayMetadata> {
   return metadataReducer(
-    sources.map((source) => source.getWeeklyMetadata(date))
+    sources
+      .filter((source) => source.getWeeklyMetadata)
+      .map((source) => source.getWeeklyMetadata!(date))
   );
 }

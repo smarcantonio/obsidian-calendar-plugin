@@ -2,10 +2,16 @@
   "extends": "@tsconfig/svelte/tsconfig.json",
 
   "include": ["src/**/*"],
-  "exclude": ["node_modules/*"],
+  "exclude": [
+    "node_modules/*",
+    "src/__tests__/**",
+    "src/testUtils/**",
+    "src/__mocks__/**"
+  ],
   "compilerOptions": {
     "types": ["node", "jest", "svelte"],
     "baseUrl": ".",
+    "sourceMap": false,
     "paths": {
       "src": ["src/*"]
     }

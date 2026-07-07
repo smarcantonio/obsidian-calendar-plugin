@@ -21,23 +21,29 @@
 </script>
 
 <div class="nav" class:is-mobile="{isMobile}">
-  <h3 class="title" on:click="{resetDisplayedMonth}">
+  <button
+    class="title"
+    type="button"
+    aria-label="Go to current month"
+    on:click="{resetDisplayedMonth}"
+  >
     <span class="month">{displayedMonth.format("MMM")}</span>
     <span class="year">{displayedMonth.format("YYYY")}</span>
-  </h3>
+  </button>
   <div class="right-nav">
     <Arrow
       direction="left"
       onClick="{decrementDisplayedMonth}"
       tooltip="Previous Month"
     />
-    <div
+    <button
       class="reset-button"
+      type="button"
       class:active="{selectedId === getDateUID(today, 'day')}"
       on:click="{onClickToday || resetDisplayedMonth}"
     >
       {todayDisplayStr}
-    </div>
+    </button>
     <Arrow
       direction="right"
       onClick="{incrementDisplayedMonth}"
@@ -60,9 +66,14 @@
   }
 
   .title {
+    background: transparent;
+    border: none;
     color: var(--color-text-title);
+    cursor: pointer;
     font-size: 1.5em;
     margin: 0;
+    padding: 0;
+    text-align: left;
   }
 
   .is-mobile .title {
@@ -85,6 +96,8 @@
   }
 
   .reset-button {
+    background: transparent;
+    border: none;
     cursor: pointer;
     border-radius: 4px;
     color: var(--text-muted);
