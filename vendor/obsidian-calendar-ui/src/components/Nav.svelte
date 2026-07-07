@@ -4,17 +4,26 @@
 
   import Arrow from "./Arrow.svelte";
 
-  export let displayedMonth: Moment;
-  export let today: Moment;
-  export let selectedId: string;
-
-  export let resetDisplayedMonth: () => void;
-  export let incrementDisplayedMonth: () => void;
-  export let decrementDisplayedMonth: () => void;
-  export let onClickToday: () => void;
+  let {
+    displayedMonth,
+    today,
+    selectedId,
+    resetDisplayedMonth,
+    incrementDisplayedMonth,
+    decrementDisplayedMonth,
+    onClickToday,
+  }: {
+    displayedMonth: Moment;
+    today: Moment;
+    selectedId?: string;
+    resetDisplayedMonth: () => void;
+    incrementDisplayedMonth: () => void;
+    decrementDisplayedMonth: () => void;
+    onClickToday: () => void;
+  } = $props();
 
   // Get the word 'Today' but localized to the current language
-  const todayDisplayStr = today.calendar().split(/\d|\s/)[0];
+  const todayDisplayStr = $derived(today.calendar().split(/\d|\s/)[0]);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let isMobile = (window.app as any).isMobile;
@@ -25,30 +34,22 @@
     class="title"
     type="button"
     aria-label="Go to current month"
-    on:click="{resetDisplayedMonth}"
+    onclick={resetDisplayedMonth}
   >
     <span class="month">{displayedMonth.format("MMM")}</span>
     <span class="year">{displayedMonth.format("YYYY")}</span>
   </button>
   <div class="right-nav">
-    <Arrow
-      direction="left"
-      onClick="{decrementDisplayedMonth}"
-      tooltip="Previous Month"
-    />
+    <Arrow direction="left" onClick={decrementDisplayedMonth} tooltip="Previous Month" />
     <button
       class="reset-button"
       type="button"
       class:active="{selectedId === getDateUID(today, 'day')}"
-      on:click="{onClickToday || resetDisplayedMonth}"
+      onclick={onClickToday || resetDisplayedMonth}
     >
       {todayDisplayStr}
     </button>
-    <Arrow
-      direction="right"
-      onClick="{incrementDisplayedMonth}"
-      tooltip="Next Month"
-    />
+    <Arrow direction="right" onClick={incrementDisplayedMonth} tooltip="Next Month" />
   </div>
 </div>
 

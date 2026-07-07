@@ -1461,6 +1461,20 @@ function async_derived(fn, label, location) {
  * @returns {Derived<V>}
  */
 /*#__NO_SIDE_EFFECTS__*/
+function user_derived(fn) {
+	const d = derived(fn);
+
+	push_reaction_value(d);
+
+	return d;
+}
+
+/**
+ * @template V
+ * @param {() => V} fn
+ * @returns {Derived<V>}
+ */
+/*#__NO_SIDE_EFFECTS__*/
 function derived_safe_equal(fn) {
 	const signal = derived(fn);
 	signal.equals = safe_equals;
@@ -8408,24 +8422,14 @@ const $$css$2 = {
 };
 
 function Nav($$anchor, $$props) {
-	push($$props, false);
+	push($$props, true);
 	append_styles$1($$anchor, $$css$2);
 
-	let displayedMonth = prop($$props, 'displayedMonth', 8);
-	let today = prop($$props, 'today', 8);
-	let selectedId = prop($$props, 'selectedId', 8);
-	let resetDisplayedMonth = prop($$props, 'resetDisplayedMonth', 8);
-	let incrementDisplayedMonth = prop($$props, 'incrementDisplayedMonth', 8);
-	let decrementDisplayedMonth = prop($$props, 'decrementDisplayedMonth', 8);
-	let onClickToday = prop($$props, 'onClickToday', 8);
-
 	// Get the word 'Today' but localized to the current language
-	const todayDisplayStr = today().calendar().split(/\d|\s/)[0];
+	const todayDisplayStr = user_derived(() => $$props.today.calendar().split(/\d|\s/)[0]);
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	let isMobile = window.app.isMobile;
-
-	init();
 
 	var div = root$2();
 	let classes;
@@ -8442,7 +8446,7 @@ function Nav($$anchor, $$props) {
 	Arrow(node, {
 		direction: 'left',
 		get onClick() {
-			return decrementDisplayedMonth();
+			return $$props.decrementDisplayedMonth;
 		},
 		tooltip: 'Previous Month'
 	});
@@ -8456,7 +8460,7 @@ function Nav($$anchor, $$props) {
 	Arrow(node_1, {
 		direction: 'right',
 		get onClick() {
-			return incrementDisplayedMonth();
+			return $$props.incrementDisplayedMonth;
 		},
 		tooltip: 'Next Month'
 	});
@@ -8467,33 +8471,30 @@ function Nav($$anchor, $$props) {
 			set_text(text, $0);
 			set_text(text_1, $1);
 			classes_1 = set_class(button_1, 1, 'reset-button svelte-x5k1ew', null, classes_1, $2);
-			set_text(text_2, todayDisplayStr);
+			set_text(text_2, get(todayDisplayStr));
 		},
 		[
-			() => (
-				deep_read_state(displayedMonth()),
-				untrack(() => displayedMonth().format("MMM"))
-			),
-
-			() => (
-				deep_read_state(displayedMonth()),
-				untrack(() => displayedMonth().format("YYYY"))
-			),
-			() => ({ active: selectedId() === mainExports.getDateUID(today(), 'day') })
+			() => $$props.displayedMonth.format("MMM"),
+			() => $$props.displayedMonth.format("YYYY"),
+			() => ({
+				active: $$props.selectedId === mainExports.getDateUID($$props.today, 'day')
+			})
 		]
 	);
 
-	event('click', button, function (...$$args) {
-		resetDisplayedMonth()?.apply(this, $$args);
+	delegated('click', button, function (...$$args) {
+		$$props.resetDisplayedMonth?.apply(this, $$args);
 	});
 
-	event('click', button_1, function (...$$args) {
-		(onClickToday() || resetDisplayedMonth())?.apply(this, $$args);
+	delegated('click', button_1, function (...$$args) {
+		($$props.onClickToday || $$props.resetDisplayedMonth)?.apply(this, $$args);
 	});
 
 	append($$anchor, div);
 	pop();
 }
+
+delegate(['click']);
 
 var root$1 = from_html(`<button type="button"> <div class="dot-container svelte-131chnd"></div></button>`);
 var root_1$1 = from_html(`<td class="svelte-131chnd"><!></td>`);
