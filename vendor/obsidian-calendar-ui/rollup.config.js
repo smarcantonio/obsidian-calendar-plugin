@@ -35,9 +35,6 @@ module.exports = {
       preprocess: autoPreprocess(),
       compilerOptions: {
         runes: false,
-        compatibility: {
-          componentApi: 4,
-        },
       },
     }),
     typescript({

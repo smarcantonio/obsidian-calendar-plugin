@@ -26,9 +26,6 @@ export default {
       preprocess: autoPreprocess(),
       compilerOptions: {
         runes: false,
-        compatibility: {
-          componentApi: 4,
-        },
       },
     }),
     typescript({ sourceMap: env.env === "DEV", noEmitOnError: false }),
