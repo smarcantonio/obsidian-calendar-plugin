@@ -26,7 +26,7 @@ export default {
       preprocess: autoPreprocess(),
       compilerOptions: {},
     }),
-    typescript({ sourceMap: env.env === "DEV", noEmitOnError: false }),
+    typescript({ sourceMap: env.env === "DEV" }),
     resolve({
       browser: true,
       dedupe: ["svelte"],
