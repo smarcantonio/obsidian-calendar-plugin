@@ -1,7 +1,9 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment */
+// @ts-nocheck
 import type { App } from "obsidian";
 
 /* eslint-disable */
-const mockApp = {
+const mockApp: any = {
   vault: {
     adapter: {
       exists: () => Promise.resolve(false),
@@ -90,7 +92,7 @@ const mockApp = {
       },
     },
   },
-} as unknown as App;
+};
 /* eslint-enable */
 
-export default mockApp;
+export default mockApp as App;

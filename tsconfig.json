@@ -5,8 +5,7 @@
   "exclude": ["node_modules/*"],
   "compilerOptions": {
     "types": ["node", "svelte", "jest"],
-    "strict": false,
-    "noImplicitAny": false,
+    "strict": true,
     "strictNullChecks": false,
     "strictPropertyInitialization": false,
     "verbatimModuleSyntax": true,
