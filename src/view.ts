@@ -9,10 +9,10 @@ import {
 import { FileView, ItemView } from "obsidian";
 import type { TFile, WorkspaceLeaf } from "obsidian";
 import {
-  Calendar as CalendarBase,
   configureGlobalMomentLocale,
+  mountCalendar,
+  unmountCalendar,
 } from "obsidian-calendar-ui";
-import { mount, unmount } from "svelte";
 import { get } from "svelte/store";
 
 import { TRIGGER_ON_OPEN, VIEW_TYPE_CALENDAR } from "src/constants";
@@ -115,7 +115,7 @@ export default class CalendarView extends ItemView {
     }
 
     if (this.calendar) {
-      unmount(this.calendar as object);
+      void unmountCalendar(this.calendar as object);
       this.calendar = null;
     }
     return Promise.resolve();
@@ -146,21 +146,18 @@ export default class CalendarView extends ItemView {
     let today = getToday();
 
     try {
-      this.calendar = mount(CalendarBase as never, {
-        target: contentEl,
-        props: {
-          today,
-          localeData: today.localeData(),
-          showWeekNums: this.settings.showWeeklyNote,
-          selectedId: get(activeFile),
-          onClickDay: this.onClickDay,
-          onClickWeek: this.onClickWeek,
-          onHoverDay: this.onHoverDay,
-          onHoverWeek: this.onHoverWeek,
-          onContextMenuDay: this.onContextMenuDay,
-          onContextMenuWeek: this.onContextMenuWeek,
-          sources,
-        },
+      this.calendar = mountCalendar(contentEl, {
+        today,
+        localeData: today.localeData(),
+        showWeekNums: this.settings.showWeeklyNote,
+        selectedId: get(activeFile),
+        onClickDay: this.onClickDay,
+        onClickWeek: this.onClickWeek,
+        onHoverDay: this.onHoverDay,
+        onHoverWeek: this.onHoverWeek,
+        onContextMenuDay: this.onContextMenuDay,
+        onContextMenuWeek: this.onContextMenuWeek,
+        sources,
       }) as unknown as CalendarRuntimeInstance & object;
 
       this.heartbeat = setInterval(() => {

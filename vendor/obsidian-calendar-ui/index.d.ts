@@ -51,6 +51,24 @@ export class Calendar extends SvelteComponentTyped<{
   displayedMonth?: Moment;
 }> {}
 
+export type CalendarMountProps = {
+  showWeekNums: boolean;
+  localeData?: Locale;
+  onHoverDay?: (date: Moment, targetEl: EventTarget) => void;
+  onHoverWeek?: (date: Moment, targetEl: EventTarget) => void;
+  onClickDay?: (date: Moment, isMetaPressed: boolean) => void;
+  onClickWeek?: (date: Moment, isMetaPressed: boolean) => void;
+  onContextMenuDay?: (date: Moment, event: MouseEvent) => boolean;
+  onContextMenuWeek?: (date: Moment, event: MouseEvent) => boolean;
+  selectedId?: string | null;
+  sources?: ICalendarSource[];
+  today?: Moment;
+  displayedMonth?: Moment;
+};
+
+export function mountCalendar(target: Element, props: CalendarMountProps): object;
+export function unmountCalendar(instance: object): Promise<void>;
+
 export function configureGlobalMomentLocale(
   localeOverride: ILocaleOverride,
   weekStart: IWeekStartOption
