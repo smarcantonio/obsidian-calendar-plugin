@@ -33,9 +33,7 @@ module.exports = {
     svelte({
       emitCss: false,
       preprocess: autoPreprocess(),
-      compilerOptions: {
-        runes: false,
-      },
+      compilerOptions: {},
     }),
     typescript({
       tsconfig: path.join(__dirname, "tsconfig.json"),

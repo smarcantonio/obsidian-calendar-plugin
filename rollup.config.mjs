@@ -24,9 +24,7 @@ export default {
     svelte({
       emitCss: false,
       preprocess: autoPreprocess(),
-      compilerOptions: {
-        runes: false,
-      },
+      compilerOptions: {},
     }),
     typescript({ sourceMap: env.env === "DEV", noEmitOnError: false }),
     resolve({
