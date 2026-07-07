@@ -10,10 +10,9 @@
   ],
   "compilerOptions": {
     "types": ["node", "jest", "svelte"],
-    "baseUrl": ".",
     "sourceMap": false,
     "paths": {
-      "src": ["src/*"]
+      "src/*": ["./src/*"]
     }
   }
 }
