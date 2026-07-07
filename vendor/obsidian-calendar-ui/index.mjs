@@ -1,5 +1,116 @@
 import require$$0 from 'obsidian';
 
+// generated during release, do not modify
+
+const PUBLIC_VERSION = '5';
+
+if (typeof window !== 'undefined') {
+	// @ts-expect-error
+	((window.__svelte ??= {}).v ??= new Set()).add(PUBLIC_VERSION);
+}
+
+/** True if experimental.async=true */
+/** True if we're not certain that we only have Svelte 5 code in the compilation */
+let legacy_mode_flag = false;
+/** True if $inspect.trace is used */
+let tracing_mode_flag = false;
+
+function enable_legacy_mode_flag() {
+	legacy_mode_flag = true;
+}
+
+enable_legacy_mode_flag();
+
+const EACH_ITEM_REACTIVE = 1;
+const EACH_INDEX_REACTIVE = 1 << 1;
+/** See EachBlock interface metadata.is_controlled for an explanation what this is */
+const EACH_IS_CONTROLLED = 1 << 2;
+const EACH_IS_ANIMATED = 1 << 3;
+const EACH_ITEM_IMMUTABLE = 1 << 4;
+
+const PROPS_IS_IMMUTABLE = 1;
+const PROPS_IS_RUNES = 1 << 1;
+const PROPS_IS_UPDATED = 1 << 2;
+const PROPS_IS_BINDABLE = 1 << 3;
+const PROPS_IS_LAZY_INITIAL = 1 << 4;
+const TEMPLATE_USE_IMPORT_NODE = 1 << 1;
+
+const UNINITIALIZED = Symbol('uninitialized');
+
+const NAMESPACE_HTML = 'http://www.w3.org/1999/xhtml';
+
+const ATTACHMENT_KEY = '@attach';
+
+var DEV = false;
+
+// Store the references to globals in case someone tries to monkey patch these, causing the below
+// to de-opt (this occurs often when using popular extensions).
+var is_array = Array.isArray;
+var index_of = Array.prototype.indexOf;
+var includes = Array.prototype.includes;
+var array_from = Array.from;
+var define_property = Object.defineProperty;
+var get_descriptor = Object.getOwnPropertyDescriptor;
+var get_descriptors = Object.getOwnPropertyDescriptors;
+var object_prototype = Object.prototype;
+var array_prototype = Array.prototype;
+var get_prototype_of = Object.getPrototypeOf;
+
+/**
+ * @param {any} thing
+ * @returns {thing is Function}
+ */
+function is_function(thing) {
+	return typeof thing === 'function';
+}
+
+const noop = () => {};
+
+// Adapted from https://github.com/then/is-promise/blob/master/index.js
+// Distributed under MIT License https://github.com/then/is-promise/blob/master/LICENSE
+
+/**
+ * @template [T=any]
+ * @param {any} value
+ * @returns {value is PromiseLike<T>}
+ */
+function is_promise(value) {
+	return typeof value?.then === 'function';
+}
+
+/** @param {Function} fn */
+function run(fn) {
+	return fn();
+}
+
+/** @param {Array<() => void>} arr */
+function run_all(arr) {
+	for (var i = 0; i < arr.length; i++) {
+		arr[i]();
+	}
+}
+
+/**
+ * TODO replace with Promise.withResolvers once supported widely enough
+ * @template [T=void]
+ */
+function deferred() {
+	/** @type {(value: T) => void} */
+	var resolve;
+
+	/** @type {(reason: any) => void} */
+	var reject;
+
+	/** @type {Promise<T>} */
+	var promise = new Promise((res, rej) => {
+		resolve = res;
+		reject = rej;
+	});
+
+	// @ts-expect-error
+	return { promise, resolve, reject };
+}
+
 // General flags
 const DERIVED = 1 << 1;
 const EFFECT = 1 << 2;
@@ -68,7 +179,6 @@ const ATTRIBUTES_CACHE = Symbol('attributes');
 const CLASS_CACHE = Symbol('class');
 const STYLE_CACHE = Symbol('style');
 const TEXT_CACHE = Symbol('text');
-const FORM_RESET_HANDLER = Symbol('form reset');
 
 /** allow users to ignore aborted signal errors if `reason.name === 'StaleReactionError` */
 const STALE_REACTION = new (class StaleReactionError extends Error {
@@ -80,102 +190,6 @@ const IS_XHTML =
 	// We gotta write it like this because after downleveling the pure comment may end up in the wrong location
 	!!globalThis.document?.contentType &&
 	/* @__PURE__ */ globalThis.document.contentType.includes('xml');
-const TEXT_NODE = 3;
-const COMMENT_NODE = 8;
-
-var DEV = false;
-
-// Store the references to globals in case someone tries to monkey patch these, causing the below
-// to de-opt (this occurs often when using popular extensions).
-var is_array = Array.isArray;
-var index_of = Array.prototype.indexOf;
-var includes = Array.prototype.includes;
-var array_from = Array.from;
-var define_property = Object.defineProperty;
-var get_descriptor = Object.getOwnPropertyDescriptor;
-var get_descriptors = Object.getOwnPropertyDescriptors;
-var object_prototype = Object.prototype;
-var array_prototype = Array.prototype;
-var get_prototype_of = Object.getPrototypeOf;
-var is_extensible = Object.isExtensible;
-
-/**
- * @param {any} thing
- * @returns {thing is Function}
- */
-function is_function(thing) {
-	return typeof thing === 'function';
-}
-
-const noop = () => {};
-
-// Adapted from https://github.com/then/is-promise/blob/master/index.js
-// Distributed under MIT License https://github.com/then/is-promise/blob/master/LICENSE
-
-/**
- * @template [T=any]
- * @param {any} value
- * @returns {value is PromiseLike<T>}
- */
-function is_promise(value) {
-	return typeof value?.then === 'function';
-}
-
-/** @param {Function} fn */
-function run(fn) {
-	return fn();
-}
-
-/** @param {Array<() => void>} arr */
-function run_all(arr) {
-	for (var i = 0; i < arr.length; i++) {
-		arr[i]();
-	}
-}
-
-/**
- * TODO replace with Promise.withResolvers once supported widely enough
- * @template [T=void]
- */
-function deferred() {
-	/** @type {(value: T) => void} */
-	var resolve;
-
-	/** @type {(reason: any) => void} */
-	var reject;
-
-	/** @type {Promise<T>} */
-	var promise = new Promise((res, rej) => {
-		resolve = res;
-		reject = rej;
-	});
-
-	// @ts-expect-error
-	return { promise, resolve, reject };
-}
-
-/** @import { Equals } from '#client' */
-
-/** @type {Equals} */
-function equals(value) {
-	return value === this.v;
-}
-
-/**
- * @param {unknown} a
- * @param {unknown} b
- * @returns {boolean}
- */
-function safe_not_equal(a, b) {
-	return a != a
-		? b == b
-		: a !== b || (a !== null && typeof a === 'object') || typeof a === 'function';
-}
-
-/** @type {Equals} */
-function safe_equals(value) {
-	return !safe_not_equal(value, this.v);
-}
 
 /* This file is generated by scripts/process-messages/index.js. Do not edit! */
 
@@ -259,16 +273,6 @@ function effect_update_depth_exceeded() {
 }
 
 /**
- * Failed to hydrate the application
- * @returns {never}
- */
-function hydration_failed() {
-	{
-		throw new Error(`https://svelte.dev/e/hydration_failed`);
-	}
-}
-
-/**
  * Cannot do `bind:%key%={undefined}` when `%key%` has a fallback value
  * @param {string} key
  * @returns {never}
@@ -309,53 +313,49 @@ function state_unsafe_mutation() {
 	}
 }
 
+/* This file is generated by scripts/process-messages/index.js. Do not edit! */
+
+
 /**
- * A `<svelte:boundary>` `reset` function cannot be called while an error is still being handled
- * @returns {never}
+ * Reading a derived belonging to a now-destroyed effect may result in stale values
  */
-function svelte_boundary_reset_onerror() {
+function derived_inert() {
 	{
-		throw new Error(`https://svelte.dev/e/svelte_boundary_reset_onerror`);
+		console.warn(`https://svelte.dev/e/derived_inert`);
 	}
 }
 
-/** True if experimental.async=true */
-/** True if we're not certain that we only have Svelte 5 code in the compilation */
-let legacy_mode_flag = false;
-/** True if $inspect.trace is used */
-let tracing_mode_flag = false;
-
-function enable_legacy_mode_flag() {
-	legacy_mode_flag = true;
+/**
+ * The `value` property of a `<select multiple>` element should be an array, but it received a non-array value. The selection will be kept as is.
+ */
+function select_multiple_invalid_value() {
+	{
+		console.warn(`https://svelte.dev/e/select_multiple_invalid_value`);
+	}
 }
 
-const EACH_ITEM_REACTIVE = 1;
-const EACH_INDEX_REACTIVE = 1 << 1;
-/** See EachBlock interface metadata.is_controlled for an explanation what this is */
-const EACH_IS_CONTROLLED = 1 << 2;
-const EACH_IS_ANIMATED = 1 << 3;
-const EACH_ITEM_IMMUTABLE = 1 << 4;
+/** @import { Equals } from '#client' */
 
-const PROPS_IS_IMMUTABLE = 1;
-const PROPS_IS_RUNES = 1 << 1;
-const PROPS_IS_UPDATED = 1 << 2;
-const PROPS_IS_BINDABLE = 1 << 3;
-const PROPS_IS_LAZY_INITIAL = 1 << 4;
-const TEMPLATE_USE_IMPORT_NODE = 1 << 1;
+/** @type {Equals} */
+function equals(value) {
+	return value === this.v;
+}
 
-const HYDRATION_START = '[';
-/** used to indicate that an `{:else}...` block was rendered */
-const HYDRATION_START_ELSE = '[!';
-/** used to indicate that a boundary's `failed` snippet was rendered on the server */
-const HYDRATION_START_FAILED = '[?';
-const HYDRATION_END = ']';
-const HYDRATION_ERROR = {};
+/**
+ * @param {unknown} a
+ * @param {unknown} b
+ * @returns {boolean}
+ */
+function safe_not_equal(a, b) {
+	return a != a
+		? b == b
+		: a !== b || (a !== null && typeof a === 'object') || typeof a === 'function';
+}
 
-const UNINITIALIZED = Symbol('uninitialized');
-
-const NAMESPACE_HTML = 'http://www.w3.org/1999/xhtml';
-
-const ATTACHMENT_KEY = '@attach';
+/** @type {Equals} */
+function safe_equals(value) {
+	return !safe_not_equal(value, this.v);
+}
 
 /** @import { ComponentContext, DevStackEntry, Effect } from '#client' */
 
@@ -456,700 +456,6 @@ function queue_micro_task(fn) {
 function flush_tasks() {
 	while (micro_tasks.length > 0) {
 		run_micro_tasks();
-	}
-}
-
-/* This file is generated by scripts/process-messages/index.js. Do not edit! */
-
-
-/**
- * Reading a derived belonging to a now-destroyed effect may result in stale values
- */
-function derived_inert() {
-	{
-		console.warn(`https://svelte.dev/e/derived_inert`);
-	}
-}
-
-/**
- * Hydration failed because the initial UI does not match what was rendered on the server. The error occurred near %location%
- * @param {string | undefined | null} [location]
- */
-function hydration_mismatch(location) {
-	{
-		console.warn(`https://svelte.dev/e/hydration_mismatch`);
-	}
-}
-
-/**
- * The `value` property of a `<select multiple>` element should be an array, but it received a non-array value. The selection will be kept as is.
- */
-function select_multiple_invalid_value() {
-	{
-		console.warn(`https://svelte.dev/e/select_multiple_invalid_value`);
-	}
-}
-
-/**
- * A `<svelte:boundary>` `reset` function only resets the boundary the first time it is called
- */
-function svelte_boundary_reset_noop() {
-	{
-		console.warn(`https://svelte.dev/e/svelte_boundary_reset_noop`);
-	}
-}
-
-/** @import { TemplateNode } from '#client' */
-
-
-/**
- * Use this variable to guard everything related to hydration code so it can be treeshaken out
- * if the user doesn't use the `hydrate` method and these code paths are therefore not needed.
- */
-let hydrating = false;
-
-/** @param {boolean} value */
-function set_hydrating(value) {
-	hydrating = value;
-}
-
-/**
- * The node that is currently being hydrated. This starts out as the first node inside the opening
- * <!--[--> comment, and updates each time a component calls `$.child(...)` or `$.sibling(...)`.
- * When entering a block (e.g. `{#if ...}`), `hydrate_node` is the block opening comment; by the
- * time we leave the block it is the closing comment, which serves as the block's anchor.
- * @type {TemplateNode}
- */
-let hydrate_node;
-
-/** @param {TemplateNode | null} node */
-function set_hydrate_node(node) {
-	if (node === null) {
-		hydration_mismatch();
-		throw HYDRATION_ERROR;
-	}
-
-	return (hydrate_node = node);
-}
-
-function hydrate_next() {
-	return set_hydrate_node(get_next_sibling(hydrate_node));
-}
-
-/** @param {TemplateNode} node */
-function reset(node) {
-	if (!hydrating) return;
-
-	// If the node has remaining siblings, something has gone wrong
-	if (get_next_sibling(hydrate_node) !== null) {
-		hydration_mismatch();
-		throw HYDRATION_ERROR;
-	}
-
-	hydrate_node = node;
-}
-
-function next(count = 1) {
-	if (hydrating) {
-		var i = count;
-		var node = hydrate_node;
-
-		while (i--) {
-			node = /** @type {TemplateNode} */ (get_next_sibling(node));
-		}
-
-		hydrate_node = node;
-	}
-}
-
-/**
- * Skips or removes (depending on {@link remove}) all nodes starting at `hydrate_node` up until the next hydration end comment
- * @param {boolean} remove
- */
-function skip_nodes(remove = true) {
-	var depth = 0;
-	var node = hydrate_node;
-
-	while (true) {
-		if (node.nodeType === COMMENT_NODE) {
-			var data = /** @type {Comment} */ (node).data;
-
-			if (data === HYDRATION_END) {
-				if (depth === 0) return node;
-				depth -= 1;
-			} else if (
-				data === HYDRATION_START ||
-				data === HYDRATION_START_ELSE ||
-				// "[1", "[2", etc. for if blocks
-				(data[0] === '[' && !isNaN(Number(data.slice(1))))
-			) {
-				depth += 1;
-			}
-		}
-
-		var next = /** @type {TemplateNode} */ (get_next_sibling(node));
-		if (remove) node.remove();
-		node = next;
-	}
-}
-
-/**
- *
- * @param {TemplateNode} node
- */
-function read_hydration_instruction(node) {
-	if (!node || node.nodeType !== COMMENT_NODE) {
-		hydration_mismatch();
-		throw HYDRATION_ERROR;
-	}
-
-	return /** @type {Comment} */ (node).data;
-}
-
-/** @import { Source } from '#client' */
-
-/**
- * @template T
- * @param {T} value
- * @returns {T}
- */
-function proxy(value) {
-	// if non-proxyable, or is already a proxy, return `value`
-	if (typeof value !== 'object' || value === null || STATE_SYMBOL in value) {
-		return value;
-	}
-
-	const prototype = get_prototype_of(value);
-
-	if (prototype !== object_prototype && prototype !== array_prototype) {
-		return value;
-	}
-
-	/** @type {Map<any, Source<any>>} */
-	var sources = new Map();
-	var is_proxied_array = is_array(value);
-	var version = state(0);
-	var parent_version = update_version;
-
-	/**
-	 * Executes the proxy in the context of the reaction it was originally created in, if any
-	 * @template T
-	 * @param {() => T} fn
-	 */
-	var with_parent = (fn) => {
-		if (update_version === parent_version) {
-			return fn();
-		}
-
-		// child source is being created after the initial proxy —
-		// prevent it from being associated with the current reaction
-		var reaction = active_reaction;
-		var version = update_version;
-
-		set_active_reaction(null);
-		set_update_version(parent_version);
-
-		var result = fn();
-
-		set_active_reaction(reaction);
-		set_update_version(version);
-
-		return result;
-	};
-
-	if (is_proxied_array) {
-		// We need to create the length source eagerly to ensure that
-		// mutations to the array are properly synced with our proxy
-		sources.set('length', state(/** @type {any[]} */ (value).length));
-	}
-
-	return new Proxy(/** @type {any} */ (value), {
-		defineProperty(_, prop, descriptor) {
-			if (
-				!('value' in descriptor) ||
-				descriptor.configurable === false ||
-				descriptor.enumerable === false ||
-				descriptor.writable === false
-			) {
-				// we disallow non-basic descriptors, because unless they are applied to the
-				// target object — which we avoid, so that state can be forked — we will run
-				// afoul of the various invariants
-				// https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy/Proxy/getOwnPropertyDescriptor#invariants
-				state_descriptors_fixed();
-			}
-			var s = sources.get(prop);
-			if (s === undefined) {
-				with_parent(() => {
-					var s = state(descriptor.value);
-					sources.set(prop, s);
-					return s;
-				});
-			} else {
-				set(s, descriptor.value, true);
-			}
-
-			return true;
-		},
-
-		deleteProperty(target, prop) {
-			var s = sources.get(prop);
-
-			if (s === undefined) {
-				if (prop in target) {
-					const s = with_parent(() => state(UNINITIALIZED));
-					sources.set(prop, s);
-					increment(version);
-				}
-			} else {
-				set(s, UNINITIALIZED);
-				increment(version);
-			}
-
-			return true;
-		},
-
-		get(target, prop, receiver) {
-			if (prop === STATE_SYMBOL) {
-				return value;
-			}
-
-			var s = sources.get(prop);
-			var exists = prop in target;
-
-			// create a source, but only if it's an own property and not a prototype property
-			if (s === undefined && (!exists || get_descriptor(target, prop)?.writable)) {
-				s = with_parent(() => {
-					var p = proxy(exists ? target[prop] : UNINITIALIZED);
-					var s = state(p);
-
-					return s;
-				});
-
-				sources.set(prop, s);
-			}
-
-			if (s !== undefined) {
-				var v = get(s);
-				return v === UNINITIALIZED ? undefined : v;
-			}
-
-			return Reflect.get(target, prop, receiver);
-		},
-
-		getOwnPropertyDescriptor(target, prop) {
-			var descriptor = Reflect.getOwnPropertyDescriptor(target, prop);
-
-			if (descriptor && 'value' in descriptor) {
-				var s = sources.get(prop);
-				if (s) descriptor.value = get(s);
-			} else if (descriptor === undefined) {
-				var source = sources.get(prop);
-				var value = source?.v;
-
-				if (source !== undefined && value !== UNINITIALIZED) {
-					return {
-						enumerable: true,
-						configurable: true,
-						value,
-						writable: true
-					};
-				}
-			}
-
-			return descriptor;
-		},
-
-		has(target, prop) {
-			if (prop === STATE_SYMBOL) {
-				return true;
-			}
-
-			var s = sources.get(prop);
-			var has = (s !== undefined && s.v !== UNINITIALIZED) || Reflect.has(target, prop);
-
-			if (
-				s !== undefined ||
-				(active_effect !== null && (!has || get_descriptor(target, prop)?.writable))
-			) {
-				if (s === undefined) {
-					s = with_parent(() => {
-						var p = has ? proxy(target[prop]) : UNINITIALIZED;
-						var s = state(p);
-
-						return s;
-					});
-
-					sources.set(prop, s);
-				}
-
-				var value = get(s);
-				if (value === UNINITIALIZED) {
-					return false;
-				}
-			}
-
-			return has;
-		},
-
-		set(target, prop, value, receiver) {
-			var s = sources.get(prop);
-			var has = prop in target;
-
-			// variable.length = value -> clear all signals with index >= value
-			if (is_proxied_array && prop === 'length') {
-				for (var i = value; i < /** @type {Source<number>} */ (s).v; i += 1) {
-					var other_s = sources.get(i + '');
-					if (other_s !== undefined) {
-						set(other_s, UNINITIALIZED);
-					} else if (i in target) {
-						// If the item exists in the original, we need to create an uninitialized source,
-						// else a later read of the property would result in a source being created with
-						// the value of the original item at that index.
-						other_s = with_parent(() => state(UNINITIALIZED));
-						sources.set(i + '', other_s);
-					}
-				}
-			}
-
-			// If we haven't yet created a source for this property, we need to ensure
-			// we do so otherwise if we read it later, then the write won't be tracked and
-			// the heuristics of effects will be different vs if we had read the proxied
-			// object property before writing to that property.
-			if (s === undefined) {
-				if (!has || get_descriptor(target, prop)?.writable) {
-					s = with_parent(() => state(undefined));
-					set(s, proxy(value));
-
-					sources.set(prop, s);
-				}
-			} else {
-				has = s.v !== UNINITIALIZED;
-
-				var p = with_parent(() => proxy(value));
-				set(s, p);
-			}
-
-			var descriptor = Reflect.getOwnPropertyDescriptor(target, prop);
-
-			// Set the new value before updating any signals so that any listeners get the new value
-			if (descriptor?.set) {
-				descriptor.set.call(receiver, value);
-			}
-
-			if (!has) {
-				// If we have mutated an array directly, we might need to
-				// signal that length has also changed. Do it before updating metadata
-				// to ensure that iterating over the array as a result of a metadata update
-				// will not cause the length to be out of sync.
-				if (is_proxied_array && typeof prop === 'string') {
-					var ls = /** @type {Source<number>} */ (sources.get('length'));
-					var n = Number(prop);
-
-					if (Number.isInteger(n) && n >= ls.v) {
-						set(ls, n + 1);
-					}
-				}
-
-				increment(version);
-			}
-
-			return true;
-		},
-
-		ownKeys(target) {
-			get(version);
-
-			var own_keys = Reflect.ownKeys(target).filter((key) => {
-				var source = sources.get(key);
-				return source === undefined || source.v !== UNINITIALIZED;
-			});
-
-			for (var [key, source] of sources) {
-				if (source.v !== UNINITIALIZED && !(key in target)) {
-					own_keys.push(key);
-				}
-			}
-
-			return own_keys;
-		},
-
-		setPrototypeOf() {
-			state_prototype_fixed();
-		}
-	});
-}
-
-/**
- * @param {any} value
- */
-function get_proxied_value(value) {
-	try {
-		if (value !== null && typeof value === 'object' && STATE_SYMBOL in value) {
-			return value[STATE_SYMBOL];
-		}
-	} catch {
-		// the above if check can throw an error if the value in question
-		// is the contentWindow of an iframe on another domain, in which
-		// case we want to just return the value (because it's definitely
-		// not a proxied value) so we don't break any JavaScript interacting
-		// with that iframe (such as various payment companies client side
-		// JavaScript libraries interacting with their iframes on the same
-		// domain)
-	}
-
-	return value;
-}
-
-/**
- * @param {any} a
- * @param {any} b
- */
-function is(a, b) {
-	return Object.is(get_proxied_value(a), get_proxied_value(b));
-}
-
-/** @import { Effect, TemplateNode } from '#client' */
-
-// export these for reference in the compiled code, making global name deduplication unnecessary
-/** @type {Window} */
-var $window;
-
-/** @type {boolean} */
-var is_firefox;
-
-/** @type {() => Node | null} */
-var first_child_getter;
-/** @type {() => Node | null} */
-var next_sibling_getter;
-
-/**
- * Initialize these lazily to avoid issues when using the runtime in a server context
- * where these globals are not available while avoiding a separate server entry point
- */
-function init_operations() {
-	if ($window !== undefined) {
-		return;
-	}
-
-	$window = window;
-	is_firefox = /Firefox/.test(navigator.userAgent);
-
-	var element_prototype = Element.prototype;
-	var node_prototype = Node.prototype;
-	var text_prototype = Text.prototype;
-
-	// @ts-ignore
-	first_child_getter = get_descriptor(node_prototype, 'firstChild').get;
-	// @ts-ignore
-	next_sibling_getter = get_descriptor(node_prototype, 'nextSibling').get;
-
-	if (is_extensible(element_prototype)) {
-		// the following assignments improve perf of lookups on DOM nodes
-		/** @type {any} */ (element_prototype)[CLASS_CACHE] = undefined;
-		/** @type {any} */ (element_prototype)[ATTRIBUTES_CACHE] = null;
-		/** @type {any} */ (element_prototype)[STYLE_CACHE] = undefined;
-		// @ts-expect-error
-		element_prototype.__e = undefined;
-	}
-
-	if (is_extensible(text_prototype)) {
-		/** @type {any} */ (text_prototype)[TEXT_CACHE] = undefined;
-	}
-}
-
-/**
- * @param {string} value
- * @returns {Text}
- */
-function create_text(value = '') {
-	return document.createTextNode(value);
-}
-
-/**
- * @template {Node} N
- * @param {N} node
- */
-/*@__NO_SIDE_EFFECTS__*/
-function get_first_child(node) {
-	return /** @type {TemplateNode | null} */ (first_child_getter.call(node));
-}
-
-/**
- * @template {Node} N
- * @param {N} node
- */
-/*@__NO_SIDE_EFFECTS__*/
-function get_next_sibling(node) {
-	return /** @type {TemplateNode | null} */ (next_sibling_getter.call(node));
-}
-
-/**
- * Don't mark this as side-effect-free, hydration needs to walk all nodes
- * @template {Node} N
- * @param {N} node
- * @param {boolean} is_text
- * @returns {TemplateNode | null}
- */
-function child(node, is_text) {
-	if (!hydrating) {
-		return get_first_child(node);
-	}
-
-	var child = get_first_child(hydrate_node);
-
-	// Child can be null if we have an element with a single child, like `<p>{text}</p>`, where `text` is empty
-	if (child === null) {
-		child = hydrate_node.appendChild(create_text());
-	} else if (is_text && child.nodeType !== TEXT_NODE) {
-		var text = create_text();
-		child?.before(text);
-		set_hydrate_node(text);
-		return text;
-	}
-
-	if (is_text) {
-		merge_text_nodes(/** @type {Text} */ (child));
-	}
-
-	set_hydrate_node(child);
-	return child;
-}
-
-/**
- * Don't mark this as side-effect-free, hydration needs to walk all nodes
- * @param {TemplateNode} node
- * @param {boolean} [is_text]
- * @returns {TemplateNode | null}
- */
-function first_child(node, is_text = false) {
-	if (!hydrating) {
-		var first = get_first_child(node);
-
-		// TODO prevent user comments with the empty string when preserveComments is true
-		if (first instanceof Comment && first.data === '') return get_next_sibling(first);
-
-		return first;
-	}
-
-	if (is_text) {
-		// if an {expression} is empty during SSR, there might be no
-		// text node to hydrate — we must therefore create one
-		if (hydrate_node?.nodeType !== TEXT_NODE) {
-			var text = create_text();
-
-			hydrate_node?.before(text);
-			set_hydrate_node(text);
-			return text;
-		}
-
-		merge_text_nodes(/** @type {Text} */ (hydrate_node));
-	}
-
-	return hydrate_node;
-}
-
-/**
- * Don't mark this as side-effect-free, hydration needs to walk all nodes
- * @param {TemplateNode} node
- * @param {number} count
- * @param {boolean} is_text
- * @returns {TemplateNode | null}
- */
-function sibling(node, count = 1, is_text = false) {
-	let next_sibling = hydrating ? hydrate_node : node;
-	var last_sibling;
-
-	while (count--) {
-		last_sibling = next_sibling;
-		next_sibling = /** @type {TemplateNode} */ (get_next_sibling(next_sibling));
-	}
-
-	if (!hydrating) {
-		return next_sibling;
-	}
-
-	if (is_text) {
-		// if a sibling {expression} is empty during SSR, there might be no
-		// text node to hydrate — we must therefore create one
-		if (next_sibling?.nodeType !== TEXT_NODE) {
-			var text = create_text();
-			// If the next sibling is `null` and we're handling text then it's because
-			// the SSR content was empty for the text, so we need to generate a new text
-			// node and insert it after the last sibling
-			if (next_sibling === null) {
-				last_sibling?.after(text);
-			} else {
-				next_sibling.before(text);
-			}
-			set_hydrate_node(text);
-			return text;
-		}
-
-		merge_text_nodes(/** @type {Text} */ (next_sibling));
-	}
-
-	set_hydrate_node(next_sibling);
-	return next_sibling;
-}
-
-/**
- * @template {Node} N
- * @param {N} node
- * @returns {void}
- */
-function clear_text_content(node) {
-	node.textContent = '';
-}
-
-/**
- * Returns `true` if we're updating the current block, for example `condition` in
- * an `{#if condition}` block just changed. In this case, the branch should be
- * appended (or removed) at the same time as other updates within the
- * current `<svelte:boundary>`
- */
-function should_defer_append() {
-	return false;
-}
-
-/**
- * Branching here is intentional and load-bearing for perf. `createElement(tag)`
- * hits a fast path in Blink that `createElementNS(NAMESPACE_HTML, tag)` doesn't,
- * and passing an explicit `undefined` as the trailing options arg measurably
- * slows both APIs. Funnelling every case through a single `createElementNS(ns,
- * tag, options)` call would be smaller but slower on the HTML path.
- *
- * @template {keyof HTMLElementTagNameMap | string} T
- * @param {T} tag
- * @param {string} [namespace]
- * @param {string} [is]
- * @returns {T extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[T] : Element}
- */
-function create_element(tag, namespace, is) {
-	{
-		return /** @type {T extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[T] : Element} */ (
-			is ? document.createElement(tag, { is }) : document.createElement(tag)
-		);
-	}
-}
-
-/**
- * Browsers split text nodes larger than 65536 bytes when parsing.
- * For hydration to succeed, we need to stitch them back together
- * @param {Text} text
- */
-function merge_text_nodes(text) {
-	if (/** @type {string} */ (text.nodeValue).length < 65536) {
-		return;
-	}
-
-	let next = text.nextSibling;
-
-	while (next !== null && next.nodeType === TEXT_NODE) {
-		next.remove();
-
-		/** @type {string} */ (text.nodeValue) += /** @type {string} */ (next.nodeValue);
-
-		next = text.nextSibling;
 	}
 }
 
@@ -1300,569 +606,6 @@ function capture_store_binding(fn) {
 		return [fn(), is_store_binding];
 	} finally {
 		is_store_binding = previous_is_store_binding;
-	}
-}
-
-/**
- * Returns a `subscribe` function that integrates external event-based systems with Svelte's reactivity.
- * It's particularly useful for integrating with web APIs like `MediaQuery`, `IntersectionObserver`, or `WebSocket`.
- *
- * If `subscribe` is called inside an effect (including indirectly, for example inside a getter),
- * the `start` callback will be called with an `update` function. Whenever `update` is called, the effect re-runs.
- *
- * If `start` returns a cleanup function, it will be called when the effect is destroyed.
- *
- * If `subscribe` is called in multiple effects, `start` will only be called once as long as the effects
- * are active, and the returned teardown function will only be called when all effects are destroyed.
- *
- * It's best understood with an example. Here's an implementation of [`MediaQuery`](https://svelte.dev/docs/svelte/svelte-reactivity#MediaQuery):
- *
- * ```js
- * import { createSubscriber } from 'svelte/reactivity';
- * import { on } from 'svelte/events';
- *
- * export class MediaQuery {
- * 	#query;
- * 	#subscribe;
- *
- * 	constructor(query) {
- * 		this.#query = window.matchMedia(`(${query})`);
- *
- * 		this.#subscribe = createSubscriber((update) => {
- * 			// when the `change` event occurs, re-run any effects that read `this.current`
- * 			const off = on(this.#query, 'change', update);
- *
- * 			// stop listening when all the effects are destroyed
- * 			return () => off();
- * 		});
- * 	}
- *
- * 	get current() {
- * 		// This makes the getter reactive, if read in an effect
- * 		this.#subscribe();
- *
- * 		// Return the current state of the query, whether or not we're in an effect
- * 		return this.#query.matches;
- * 	}
- * }
- * ```
- * @param {(update: () => void) => (() => void) | void} start
- * @since 5.7.0
- */
-function createSubscriber(start) {
-	let subscribers = 0;
-	let version = source(0);
-	/** @type {(() => void) | void} */
-	let stop;
-
-	return () => {
-		if (effect_tracking()) {
-			get(version);
-
-			render_effect(() => {
-				if (subscribers === 0) {
-					stop = untrack(() => start(() => increment(version)));
-				}
-
-				subscribers += 1;
-
-				return () => {
-					queue_micro_task(() => {
-						// Only count down after a microtask, else we would reach 0 before our own render effect reruns,
-						// but reach 1 again when the tick callback of the prior teardown runs. That would mean we
-						// re-subcribe unnecessarily and create a memory leak because the old subscription is never cleaned up.
-						subscribers -= 1;
-
-						if (subscribers === 0) {
-							stop?.();
-							stop = undefined;
-							// Increment the version to ensure any dependent deriveds are marked dirty when the subscription is picked up again later.
-							// If we didn't do this then the comparison of write versions would determine that the derived has a later version than
-							// the subscriber, and it would not be re-run.
-							increment(version);
-						}
-					});
-				};
-			});
-		}
-	};
-}
-
-/** @import { Effect, Source, TemplateNode, } from '#client' */
-
-/**
- * @typedef {{
- * 	 onerror?: ((error: unknown, reset: () => void) => void) | null;
- *   failed?: ((anchor: Node, error: () => unknown, reset: () => () => void) => void) | null;
- *   pending?: ((anchor: Node) => void) | null;
- * }} BoundaryProps
- */
-
-var flags = EFFECT_TRANSPARENT | EFFECT_PRESERVED;
-
-/**
- * @param {TemplateNode} node
- * @param {BoundaryProps} props
- * @param {((anchor: Node) => void)} children
- * @param {((error: unknown) => unknown) | undefined} [transform_error]
- * @returns {void}
- */
-function boundary(node, props, children, transform_error) {
-	new Boundary(node, props, children, transform_error);
-}
-
-class Boundary {
-	/** @type {Boundary | null} */
-	parent;
-
-	is_pending = false;
-
-	/**
-	 * API-level transformError transform function. Transforms errors before they reach the `failed` snippet.
-	 * Inherited from parent boundary, or defaults to identity.
-	 * @type {(error: unknown) => unknown}
-	 */
-	transform_error;
-
-	/** @type {TemplateNode} */
-	#anchor;
-
-	/** @type {TemplateNode | null} */
-	#hydrate_open = hydrating ? hydrate_node : null;
-
-	/** @type {BoundaryProps} */
-	#props;
-
-	/** @type {((anchor: Node) => void)} */
-	#children;
-
-	/** @type {Effect} */
-	#effect;
-
-	/** @type {Effect | null} */
-	#main_effect = null;
-
-	/** @type {Effect | null} */
-	#pending_effect = null;
-
-	/** @type {Effect | null} */
-	#failed_effect = null;
-
-	/** @type {DocumentFragment | null} */
-	#offscreen_fragment = null;
-
-	#local_pending_count = 0;
-	#pending_count = 0;
-	#pending_count_update_queued = false;
-
-	/** @type {Set<Effect>} */
-	#dirty_effects = new Set();
-
-	/** @type {Set<Effect>} */
-	#maybe_dirty_effects = new Set();
-
-	/**
-	 * A source containing the number of pending async deriveds/expressions.
-	 * Only created if `$effect.pending()` is used inside the boundary,
-	 * otherwise updating the source results in needless `Batch.ensure()`
-	 * calls followed by no-op flushes
-	 * @type {Source<number> | null}
-	 */
-	#effect_pending = null;
-
-	#effect_pending_subscriber = createSubscriber(() => {
-		this.#effect_pending = source(this.#local_pending_count);
-
-		return () => {
-			this.#effect_pending = null;
-		};
-	});
-
-	/**
-	 * @param {TemplateNode} node
-	 * @param {BoundaryProps} props
-	 * @param {((anchor: Node) => void)} children
-	 * @param {((error: unknown) => unknown) | undefined} [transform_error]
-	 */
-	constructor(node, props, children, transform_error) {
-		this.#anchor = node;
-		this.#props = props;
-
-		this.#children = (anchor) => {
-			var effect = /** @type {Effect} */ (active_effect);
-
-			effect.b = this;
-			effect.f |= BOUNDARY_EFFECT;
-
-			children(anchor);
-		};
-
-		this.parent = /** @type {Effect} */ (active_effect).b;
-
-		// Inherit transform_error from parent boundary, or use the provided one, or default to identity
-		this.transform_error = transform_error ?? this.parent?.transform_error ?? ((e) => e);
-
-		this.#effect = block(() => {
-			if (hydrating) {
-				const comment = /** @type {Comment} */ (this.#hydrate_open);
-				hydrate_next();
-
-				const server_rendered_pending = comment.data === HYDRATION_START_ELSE;
-				const server_rendered_failed = comment.data.startsWith(HYDRATION_START_FAILED);
-
-				if (server_rendered_failed) {
-					// Server rendered the failed snippet - hydrate it.
-					// The serialized error is embedded in the comment: <!--[?<json>-->
-					const serialized_error = JSON.parse(comment.data.slice(HYDRATION_START_FAILED.length));
-					this.#hydrate_failed_content(serialized_error);
-				} else if (server_rendered_pending) {
-					this.#hydrate_pending_content();
-				} else {
-					this.#hydrate_resolved_content();
-				}
-			} else {
-				this.#render();
-			}
-		}, flags);
-
-		if (hydrating) {
-			this.#anchor = hydrate_node;
-		}
-	}
-
-	#hydrate_resolved_content() {
-		try {
-			this.#main_effect = branch(() => this.#children(this.#anchor));
-		} catch (error) {
-			this.error(error);
-		}
-	}
-
-	/**
-	 * @param {unknown} error The deserialized error from the server's hydration comment
-	 */
-	#hydrate_failed_content(error) {
-		const failed = this.#props.failed;
-		if (!failed) return;
-
-		this.#failed_effect = branch(() => {
-			failed(
-				this.#anchor,
-				() => error,
-				() => () => {}
-			);
-		});
-	}
-
-	#hydrate_pending_content() {
-		const pending = this.#props.pending;
-		if (!pending) return;
-
-		this.is_pending = true;
-		this.#pending_effect = branch(() => pending(this.#anchor));
-
-		queue_micro_task(() => {
-			var fragment = (this.#offscreen_fragment = document.createDocumentFragment());
-			var anchor = create_text();
-
-			fragment.append(anchor);
-
-			this.#main_effect = this.#run(() => {
-				return branch(() => this.#children(anchor));
-			});
-
-			if (this.#pending_count === 0) {
-				this.#anchor.before(fragment);
-				this.#offscreen_fragment = null;
-
-				pause_effect(/** @type {Effect} */ (this.#pending_effect), () => {
-					this.#pending_effect = null;
-				});
-
-				this.#resolve(/** @type {Batch} */ (current_batch));
-			}
-		});
-	}
-
-	#render() {
-		try {
-			this.is_pending = this.has_pending_snippet();
-			this.#pending_count = 0;
-			this.#local_pending_count = 0;
-
-			this.#main_effect = branch(() => {
-				this.#children(this.#anchor);
-			});
-
-			if (this.#pending_count > 0) {
-				var fragment = (this.#offscreen_fragment = document.createDocumentFragment());
-				move_effect(this.#main_effect, fragment);
-
-				const pending = /** @type {(anchor: Node) => void} */ (this.#props.pending);
-				this.#pending_effect = branch(() => pending(this.#anchor));
-			} else {
-				this.#resolve(/** @type {Batch} */ (current_batch));
-			}
-		} catch (error) {
-			this.error(error);
-		}
-	}
-
-	/**
-	 * @param {Batch} batch
-	 */
-	#resolve(batch) {
-		this.is_pending = false;
-
-		// any effects that were previously deferred should be transferred
-		// to the batch, which will flush in the next microtask
-		batch.transfer_effects(this.#dirty_effects, this.#maybe_dirty_effects);
-	}
-
-	/**
-	 * Defer an effect inside a pending boundary until the boundary resolves
-	 * @param {Effect} effect
-	 */
-	defer_effect(effect) {
-		defer_effect(effect, this.#dirty_effects, this.#maybe_dirty_effects);
-	}
-
-	/**
-	 * Returns `false` if the effect exists inside a boundary whose pending snippet is shown
-	 * @returns {boolean}
-	 */
-	is_rendered() {
-		return !this.is_pending && (!this.parent || this.parent.is_rendered());
-	}
-
-	has_pending_snippet() {
-		return !!this.#props.pending;
-	}
-
-	/**
-	 * @template T
-	 * @param {() => T} fn
-	 */
-	#run(fn) {
-		var previous_effect = active_effect;
-		var previous_reaction = active_reaction;
-		var previous_ctx = component_context;
-
-		set_active_effect(this.#effect);
-		set_active_reaction(this.#effect);
-		set_component_context(this.#effect.ctx);
-
-		try {
-			Batch.ensure();
-			return fn();
-		} catch (e) {
-			handle_error(e);
-			return null;
-		} finally {
-			set_active_effect(previous_effect);
-			set_active_reaction(previous_reaction);
-			set_component_context(previous_ctx);
-		}
-	}
-
-	/**
-	 * Updates the pending count associated with the currently visible pending snippet,
-	 * if any, such that we can replace the snippet with content once work is done
-	 * @param {1 | -1} d
-	 * @param {Batch} batch
-	 */
-	#update_pending_count(d, batch) {
-		if (!this.has_pending_snippet()) {
-			if (this.parent) {
-				this.parent.#update_pending_count(d, batch);
-			}
-
-			// if there's no parent, we're in a scope with no pending snippet
-			return;
-		}
-
-		this.#pending_count += d;
-
-		if (this.#pending_count === 0) {
-			this.#resolve(batch);
-
-			if (this.#pending_effect) {
-				pause_effect(this.#pending_effect, () => {
-					this.#pending_effect = null;
-				});
-			}
-
-			if (this.#offscreen_fragment) {
-				this.#anchor.before(this.#offscreen_fragment);
-				this.#offscreen_fragment = null;
-			}
-		}
-	}
-
-	/**
-	 * Update the source that powers `$effect.pending()` inside this boundary,
-	 * and controls when the current `pending` snippet (if any) is removed.
-	 * Do not call from inside the class
-	 * @param {1 | -1} d
-	 * @param {Batch} batch
-	 */
-	update_pending_count(d, batch) {
-		this.#update_pending_count(d, batch);
-
-		this.#local_pending_count += d;
-
-		if (!this.#effect_pending || this.#pending_count_update_queued) return;
-		this.#pending_count_update_queued = true;
-
-		queue_micro_task(() => {
-			this.#pending_count_update_queued = false;
-			if (this.#effect_pending) {
-				internal_set(this.#effect_pending, this.#local_pending_count);
-			}
-		});
-	}
-
-	get_effect_pending() {
-		this.#effect_pending_subscriber();
-		return get(/** @type {Source<number>} */ (this.#effect_pending));
-	}
-
-	/** @param {unknown} error */
-	error(error) {
-		// If we have nothing to capture the error, or if we hit an error while
-		// rendering the fallback, re-throw for another boundary to handle
-		if (!this.#props.onerror && !this.#props.failed) {
-			throw error;
-		}
-
-		if (current_batch?.is_fork) {
-			if (this.#main_effect) current_batch.skip_effect(this.#main_effect);
-			if (this.#pending_effect) current_batch.skip_effect(this.#pending_effect);
-			if (this.#failed_effect) current_batch.skip_effect(this.#failed_effect);
-
-			current_batch.oncommit(() => {
-				this.#handle_error(error);
-			});
-		} else {
-			this.#handle_error(error);
-		}
-	}
-
-	/**
-	 * @param {unknown} error
-	 */
-	#handle_error(error) {
-		if (this.#main_effect) {
-			destroy_effect(this.#main_effect);
-			this.#main_effect = null;
-		}
-
-		if (this.#pending_effect) {
-			destroy_effect(this.#pending_effect);
-			this.#pending_effect = null;
-		}
-
-		if (this.#failed_effect) {
-			destroy_effect(this.#failed_effect);
-			this.#failed_effect = null;
-		}
-
-		if (hydrating) {
-			set_hydrate_node(/** @type {TemplateNode} */ (this.#hydrate_open));
-			next();
-			set_hydrate_node(skip_nodes());
-		}
-
-		var onerror = this.#props.onerror;
-		let failed = this.#props.failed;
-		var did_reset = false;
-		var calling_on_error = false;
-
-		const reset = () => {
-			if (did_reset) {
-				svelte_boundary_reset_noop();
-				return;
-			}
-
-			did_reset = true;
-
-			if (calling_on_error) {
-				svelte_boundary_reset_onerror();
-			}
-
-			if (this.#failed_effect !== null) {
-				pause_effect(this.#failed_effect, () => {
-					this.#failed_effect = null;
-				});
-			}
-
-			this.#run(() => {
-				this.#render();
-			});
-		};
-
-		/** @param {unknown} transformed_error */
-		const handle_error_result = (transformed_error) => {
-			try {
-				calling_on_error = true;
-				onerror?.(transformed_error, reset);
-				calling_on_error = false;
-			} catch (error) {
-				invoke_error_boundary(error, this.#effect && this.#effect.parent);
-			}
-
-			if (failed) {
-				this.#failed_effect = this.#run(() => {
-					try {
-						return branch(() => {
-							// errors in `failed` snippets cause the boundary to error again
-							// TODO Svelte 6: revisit this decision, most likely better to go to parent boundary instead
-							var effect = /** @type {Effect} */ (active_effect);
-
-							effect.b = this;
-							effect.f |= BOUNDARY_EFFECT;
-
-							failed(
-								this.#anchor,
-								() => transformed_error,
-								() => reset
-							);
-						});
-					} catch (error) {
-						invoke_error_boundary(error, /** @type {Effect} */ (this.#effect.parent));
-						return null;
-					}
-				});
-			}
-		};
-
-		queue_micro_task(() => {
-			// Run the error through the API-level transformError transform (e.g. SvelteKit's handleError)
-			/** @type {unknown} */
-			var result;
-			try {
-				result = this.transform_error(error);
-			} catch (e) {
-				invoke_error_boundary(e, this.#effect && this.#effect.parent);
-				return;
-			}
-
-			if (
-				result !== null &&
-				typeof result === 'object' &&
-				typeof (/** @type {any} */ (result).then) === 'function'
-			) {
-				// transformError returned a Promise — wait for it
-				/** @type {any} */ (result).then(
-					handle_error_result,
-					/** @param {unknown} e */
-					(e) => invoke_error_boundary(e, this.#effect && this.#effect.parent)
-				);
-			} else {
-				// Synchronous result — handle immediately
-				handle_error_result(result);
-			}
-		});
 	}
 }
 
@@ -3681,6 +2424,433 @@ function mark_reactions(signal, status, updated_during_traversal) {
 	}
 }
 
+/** @import { Source } from '#client' */
+
+/**
+ * @template T
+ * @param {T} value
+ * @returns {T}
+ */
+function proxy(value) {
+	// if non-proxyable, or is already a proxy, return `value`
+	if (typeof value !== 'object' || value === null || STATE_SYMBOL in value) {
+		return value;
+	}
+
+	const prototype = get_prototype_of(value);
+
+	if (prototype !== object_prototype && prototype !== array_prototype) {
+		return value;
+	}
+
+	/** @type {Map<any, Source<any>>} */
+	var sources = new Map();
+	var is_proxied_array = is_array(value);
+	var version = state(0);
+	var parent_version = update_version;
+
+	/**
+	 * Executes the proxy in the context of the reaction it was originally created in, if any
+	 * @template T
+	 * @param {() => T} fn
+	 */
+	var with_parent = (fn) => {
+		if (update_version === parent_version) {
+			return fn();
+		}
+
+		// child source is being created after the initial proxy —
+		// prevent it from being associated with the current reaction
+		var reaction = active_reaction;
+		var version = update_version;
+
+		set_active_reaction(null);
+		set_update_version(parent_version);
+
+		var result = fn();
+
+		set_active_reaction(reaction);
+		set_update_version(version);
+
+		return result;
+	};
+
+	if (is_proxied_array) {
+		// We need to create the length source eagerly to ensure that
+		// mutations to the array are properly synced with our proxy
+		sources.set('length', state(/** @type {any[]} */ (value).length));
+	}
+
+	return new Proxy(/** @type {any} */ (value), {
+		defineProperty(_, prop, descriptor) {
+			if (
+				!('value' in descriptor) ||
+				descriptor.configurable === false ||
+				descriptor.enumerable === false ||
+				descriptor.writable === false
+			) {
+				// we disallow non-basic descriptors, because unless they are applied to the
+				// target object — which we avoid, so that state can be forked — we will run
+				// afoul of the various invariants
+				// https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy/Proxy/getOwnPropertyDescriptor#invariants
+				state_descriptors_fixed();
+			}
+			var s = sources.get(prop);
+			if (s === undefined) {
+				with_parent(() => {
+					var s = state(descriptor.value);
+					sources.set(prop, s);
+					return s;
+				});
+			} else {
+				set(s, descriptor.value, true);
+			}
+
+			return true;
+		},
+
+		deleteProperty(target, prop) {
+			var s = sources.get(prop);
+
+			if (s === undefined) {
+				if (prop in target) {
+					const s = with_parent(() => state(UNINITIALIZED));
+					sources.set(prop, s);
+					increment(version);
+				}
+			} else {
+				set(s, UNINITIALIZED);
+				increment(version);
+			}
+
+			return true;
+		},
+
+		get(target, prop, receiver) {
+			if (prop === STATE_SYMBOL) {
+				return value;
+			}
+
+			var s = sources.get(prop);
+			var exists = prop in target;
+
+			// create a source, but only if it's an own property and not a prototype property
+			if (s === undefined && (!exists || get_descriptor(target, prop)?.writable)) {
+				s = with_parent(() => {
+					var p = proxy(exists ? target[prop] : UNINITIALIZED);
+					var s = state(p);
+
+					return s;
+				});
+
+				sources.set(prop, s);
+			}
+
+			if (s !== undefined) {
+				var v = get(s);
+				return v === UNINITIALIZED ? undefined : v;
+			}
+
+			return Reflect.get(target, prop, receiver);
+		},
+
+		getOwnPropertyDescriptor(target, prop) {
+			var descriptor = Reflect.getOwnPropertyDescriptor(target, prop);
+
+			if (descriptor && 'value' in descriptor) {
+				var s = sources.get(prop);
+				if (s) descriptor.value = get(s);
+			} else if (descriptor === undefined) {
+				var source = sources.get(prop);
+				var value = source?.v;
+
+				if (source !== undefined && value !== UNINITIALIZED) {
+					return {
+						enumerable: true,
+						configurable: true,
+						value,
+						writable: true
+					};
+				}
+			}
+
+			return descriptor;
+		},
+
+		has(target, prop) {
+			if (prop === STATE_SYMBOL) {
+				return true;
+			}
+
+			var s = sources.get(prop);
+			var has = (s !== undefined && s.v !== UNINITIALIZED) || Reflect.has(target, prop);
+
+			if (
+				s !== undefined ||
+				(active_effect !== null && (!has || get_descriptor(target, prop)?.writable))
+			) {
+				if (s === undefined) {
+					s = with_parent(() => {
+						var p = has ? proxy(target[prop]) : UNINITIALIZED;
+						var s = state(p);
+
+						return s;
+					});
+
+					sources.set(prop, s);
+				}
+
+				var value = get(s);
+				if (value === UNINITIALIZED) {
+					return false;
+				}
+			}
+
+			return has;
+		},
+
+		set(target, prop, value, receiver) {
+			var s = sources.get(prop);
+			var has = prop in target;
+
+			// variable.length = value -> clear all signals with index >= value
+			if (is_proxied_array && prop === 'length') {
+				for (var i = value; i < /** @type {Source<number>} */ (s).v; i += 1) {
+					var other_s = sources.get(i + '');
+					if (other_s !== undefined) {
+						set(other_s, UNINITIALIZED);
+					} else if (i in target) {
+						// If the item exists in the original, we need to create an uninitialized source,
+						// else a later read of the property would result in a source being created with
+						// the value of the original item at that index.
+						other_s = with_parent(() => state(UNINITIALIZED));
+						sources.set(i + '', other_s);
+					}
+				}
+			}
+
+			// If we haven't yet created a source for this property, we need to ensure
+			// we do so otherwise if we read it later, then the write won't be tracked and
+			// the heuristics of effects will be different vs if we had read the proxied
+			// object property before writing to that property.
+			if (s === undefined) {
+				if (!has || get_descriptor(target, prop)?.writable) {
+					s = with_parent(() => state(undefined));
+					set(s, proxy(value));
+
+					sources.set(prop, s);
+				}
+			} else {
+				has = s.v !== UNINITIALIZED;
+
+				var p = with_parent(() => proxy(value));
+				set(s, p);
+			}
+
+			var descriptor = Reflect.getOwnPropertyDescriptor(target, prop);
+
+			// Set the new value before updating any signals so that any listeners get the new value
+			if (descriptor?.set) {
+				descriptor.set.call(receiver, value);
+			}
+
+			if (!has) {
+				// If we have mutated an array directly, we might need to
+				// signal that length has also changed. Do it before updating metadata
+				// to ensure that iterating over the array as a result of a metadata update
+				// will not cause the length to be out of sync.
+				if (is_proxied_array && typeof prop === 'string') {
+					var ls = /** @type {Source<number>} */ (sources.get('length'));
+					var n = Number(prop);
+
+					if (Number.isInteger(n) && n >= ls.v) {
+						set(ls, n + 1);
+					}
+				}
+
+				increment(version);
+			}
+
+			return true;
+		},
+
+		ownKeys(target) {
+			get(version);
+
+			var own_keys = Reflect.ownKeys(target).filter((key) => {
+				var source = sources.get(key);
+				return source === undefined || source.v !== UNINITIALIZED;
+			});
+
+			for (var [key, source] of sources) {
+				if (source.v !== UNINITIALIZED && !(key in target)) {
+					own_keys.push(key);
+				}
+			}
+
+			return own_keys;
+		},
+
+		setPrototypeOf() {
+			state_prototype_fixed();
+		}
+	});
+}
+
+/**
+ * @param {any} value
+ */
+function get_proxied_value(value) {
+	try {
+		if (value !== null && typeof value === 'object' && STATE_SYMBOL in value) {
+			return value[STATE_SYMBOL];
+		}
+	} catch {
+		// the above if check can throw an error if the value in question
+		// is the contentWindow of an iframe on another domain, in which
+		// case we want to just return the value (because it's definitely
+		// not a proxied value) so we don't break any JavaScript interacting
+		// with that iframe (such as various payment companies client side
+		// JavaScript libraries interacting with their iframes on the same
+		// domain)
+	}
+
+	return value;
+}
+
+/**
+ * @param {any} a
+ * @param {any} b
+ */
+function is(a, b) {
+	return Object.is(get_proxied_value(a), get_proxied_value(b));
+}
+
+/** @import { Effect, TemplateNode } from '#client' */
+
+/** @type {boolean} */
+var is_firefox;
+
+/** @type {() => Node | null} */
+var first_child_getter;
+/** @type {() => Node | null} */
+var next_sibling_getter;
+
+/**
+ * @param {string} value
+ * @returns {Text}
+ */
+function create_text(value = '') {
+	return document.createTextNode(value);
+}
+
+/**
+ * @template {Node} N
+ * @param {N} node
+ */
+/*@__NO_SIDE_EFFECTS__*/
+function get_first_child(node) {
+	return /** @type {TemplateNode | null} */ (first_child_getter.call(node));
+}
+
+/**
+ * @template {Node} N
+ * @param {N} node
+ */
+/*@__NO_SIDE_EFFECTS__*/
+function get_next_sibling(node) {
+	return /** @type {TemplateNode | null} */ (next_sibling_getter.call(node));
+}
+
+/**
+ * Don't mark this as side-effect-free, hydration needs to walk all nodes
+ * @template {Node} N
+ * @param {N} node
+ * @param {boolean} is_text
+ * @returns {TemplateNode | null}
+ */
+function child(node, is_text) {
+	{
+		return get_first_child(node);
+	}
+}
+
+/**
+ * Don't mark this as side-effect-free, hydration needs to walk all nodes
+ * @param {TemplateNode} node
+ * @param {boolean} [is_text]
+ * @returns {TemplateNode | null}
+ */
+function first_child(node, is_text = false) {
+	{
+		var first = get_first_child(node);
+
+		// TODO prevent user comments with the empty string when preserveComments is true
+		if (first instanceof Comment && first.data === '') return get_next_sibling(first);
+
+		return first;
+	}
+}
+
+/**
+ * Don't mark this as side-effect-free, hydration needs to walk all nodes
+ * @param {TemplateNode} node
+ * @param {number} count
+ * @param {boolean} is_text
+ * @returns {TemplateNode | null}
+ */
+function sibling(node, count = 1, is_text = false) {
+	let next_sibling = node;
+
+	while (count--) {
+		next_sibling = /** @type {TemplateNode} */ (get_next_sibling(next_sibling));
+	}
+
+	{
+		return next_sibling;
+	}
+}
+
+/**
+ * @template {Node} N
+ * @param {N} node
+ * @returns {void}
+ */
+function clear_text_content(node) {
+	node.textContent = '';
+}
+
+/**
+ * Returns `true` if we're updating the current block, for example `condition` in
+ * an `{#if condition}` block just changed. In this case, the branch should be
+ * appended (or removed) at the same time as other updates within the
+ * current `<svelte:boundary>`
+ */
+function should_defer_append() {
+	return false;
+}
+
+/**
+ * Branching here is intentional and load-bearing for perf. `createElement(tag)`
+ * hits a fast path in Blink that `createElementNS(NAMESPACE_HTML, tag)` doesn't,
+ * and passing an explicit `undefined` as the trailing options arg measurably
+ * slows both APIs. Funnelling every case through a single `createElementNS(ns,
+ * tag, options)` call would be smaller but slower on the HTML path.
+ *
+ * @template {keyof HTMLElementTagNameMap | string} T
+ * @param {T} tag
+ * @param {string} [namespace]
+ * @param {string} [is]
+ * @returns {T extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[T] : Element}
+ */
+function create_element(tag, namespace, is) {
+	{
+		return /** @type {T extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[T] : Element} */ (
+			is ? document.createElement(tag, { is }) : document.createElement(tag)
+		);
+	}
+}
+
 /**
  * @param {HTMLElement} dom
  * @param {boolean} value
@@ -3699,30 +2869,6 @@ function autofocus(dom, value) {
 	}
 }
 
-let listening_to_form_reset = false;
-
-function add_form_reset_listener() {
-	if (!listening_to_form_reset) {
-		listening_to_form_reset = true;
-		document.addEventListener(
-			'reset',
-			(evt) => {
-				// Needs to happen one tick later or else the dom properties of the form
-				// elements have not updated to their reset values yet
-				Promise.resolve().then(() => {
-					if (!evt.defaultPrevented) {
-						for (const e of /**@type {HTMLFormElement} */ (evt.target).elements) {
-							/** @type {any} */ (e)[FORM_RESET_HANDLER]?.();
-						}
-					}
-				});
-			},
-			// In the capture phase to guarantee we get noticed of it (no possibility of stopPropagation)
-			{ capture: true }
-		);
-	}
-}
-
 /**
  * @template T
  * @param {() => T} fn
@@ -3737,6 +2883,614 @@ function without_reactive_context(fn) {
 	} finally {
 		set_active_reaction(previous_reaction);
 		set_active_effect(previous_effect);
+	}
+}
+
+/** @import { Blocker, ComponentContext, ComponentContextLegacy, Derived, Effect, TemplateNode, TransitionManager } from '#client' */
+
+/**
+ * @param {'$effect' | '$effect.pre' | '$inspect'} rune
+ */
+function validate_effect(rune) {
+	if (active_effect === null) {
+		if (active_reaction === null) {
+			effect_orphan();
+		}
+
+		effect_in_unowned_derived();
+	}
+
+	if (is_destroying_effect) {
+		effect_in_teardown();
+	}
+}
+
+/**
+ * @param {Effect} effect
+ * @param {Effect} parent_effect
+ */
+function push_effect(effect, parent_effect) {
+	var parent_last = parent_effect.last;
+	if (parent_last === null) {
+		parent_effect.last = parent_effect.first = effect;
+	} else {
+		parent_last.next = effect;
+		effect.prev = parent_last;
+		parent_effect.last = effect;
+	}
+}
+
+/**
+ * @param {number} type
+ * @param {null | (() => void | (() => void))} fn
+ * @returns {Effect}
+ */
+function create_effect(type, fn) {
+	var parent = active_effect;
+
+	if (parent !== null && (parent.f & INERT) !== 0) {
+		type |= INERT;
+	}
+
+	/** @type {Effect} */
+	var effect = {
+		ctx: component_context,
+		deps: null,
+		nodes: null,
+		f: type | DIRTY | CONNECTED,
+		first: null,
+		fn,
+		last: null,
+		next: null,
+		parent,
+		b: parent && parent.b,
+		prev: null,
+		teardown: null,
+		wv: 0,
+		ac: null
+	};
+
+	current_batch?.register_created_effect(effect);
+
+	/** @type {Effect | null} */
+	var e = effect;
+
+	if ((type & EFFECT) !== 0) {
+		if (collected_effects !== null) {
+			// created during traversal — collect and run afterwards
+			collected_effects.push(effect);
+		} else {
+			// schedule for later
+			Batch.ensure().schedule(effect);
+		}
+	} else if (fn !== null) {
+		try {
+			update_effect(effect);
+		} catch (e) {
+			destroy_effect(effect);
+			throw e;
+		}
+
+		// if an effect doesn't need to be kept in the tree (because it
+		// won't re-run, has no DOM, and has no teardown etc)
+		// then we skip it and go to its child (if any)
+		if (
+			e.deps === null &&
+			e.teardown === null &&
+			e.nodes === null &&
+			e.first === e.last && // either `null`, or a singular child
+			(e.f & EFFECT_PRESERVED) === 0
+		) {
+			e = e.first;
+			if ((type & BLOCK_EFFECT) !== 0 && (type & EFFECT_TRANSPARENT) !== 0 && e !== null) {
+				e.f |= EFFECT_TRANSPARENT;
+			}
+		}
+	}
+
+	if (e !== null) {
+		e.parent = parent;
+
+		if (parent !== null) {
+			push_effect(e, parent);
+		}
+
+		// if we're in a derived, add the effect there too
+		if (
+			active_reaction !== null &&
+			(active_reaction.f & DERIVED) !== 0 &&
+			(type & ROOT_EFFECT) === 0
+		) {
+			var derived = /** @type {Derived} */ (active_reaction);
+			(derived.effects ??= []).push(e);
+		}
+	}
+
+	return effect;
+}
+
+/**
+ * Internal representation of `$effect.tracking()`
+ * @returns {boolean}
+ */
+function effect_tracking() {
+	return active_reaction !== null && !untracking;
+}
+
+/**
+ * @param {() => void} fn
+ */
+function teardown(fn) {
+	const effect = create_effect(RENDER_EFFECT, null);
+	set_signal_status(effect, CLEAN);
+	effect.teardown = fn;
+	return effect;
+}
+
+/**
+ * Internal representation of `$effect(...)`
+ * @param {() => void | (() => void)} fn
+ */
+function user_effect(fn) {
+	validate_effect();
+
+	// Non-nested `$effect(...)` in a component should be deferred
+	// until the component is mounted
+	var flags = /** @type {Effect} */ (active_effect).f;
+	var defer =
+		!active_reaction &&
+		(flags & BRANCH_EFFECT) !== 0 &&
+		component_context !== null &&
+		!component_context.i;
+
+	if (defer) {
+		// Top-level `$effect(...)` in an unmounted component — defer until mount
+		var context = /** @type {ComponentContext} */ (component_context);
+		(context.e ??= []).push(fn);
+	} else {
+		// Everything else — create immediately
+		return create_user_effect(fn);
+	}
+}
+
+/**
+ * @param {() => void | (() => void)} fn
+ */
+function create_user_effect(fn) {
+	return create_effect(EFFECT | USER_EFFECT, fn);
+}
+
+/**
+ * Internal representation of `$effect.pre(...)`
+ * @param {() => void | (() => void)} fn
+ * @returns {Effect}
+ */
+function user_pre_effect(fn) {
+	validate_effect();
+	return create_effect(RENDER_EFFECT | USER_EFFECT, fn);
+}
+
+/**
+ * @param {() => void | (() => void)} fn
+ * @returns {Effect}
+ */
+function effect(fn) {
+	return create_effect(EFFECT, fn);
+}
+
+/**
+ * Internal representation of `$: ..`
+ * @param {() => any} deps
+ * @param {() => void | (() => void)} fn
+ */
+function legacy_pre_effect(deps, fn) {
+	var context = /** @type {ComponentContextLegacy} */ (component_context);
+
+	/** @type {{ effect: null | Effect, ran: boolean, deps: () => any }} */
+	var token = { effect: null, ran: false, deps };
+
+	context.l.$.push(token);
+
+	token.effect = render_effect(() => {
+		deps();
+
+		// If this legacy pre effect has already run before the end of the reset, then
+		// bail out to emulate the same behavior.
+		if (token.ran) return;
+
+		token.ran = true;
+
+		var effect = /** @type {Effect} */ (active_effect);
+
+		// here, we lie: by setting `active_effect` to be the parent branch, any writes
+		// that happen inside `fn` will _not_ cause an unnecessary reschedule, because
+		// the affected effects will be children of `active_effect`. this is safe
+		// because these effects are known to run in the correct order
+		try {
+			set_active_effect(effect.parent);
+			untrack(fn);
+		} finally {
+			set_active_effect(effect);
+		}
+	});
+}
+
+function legacy_pre_effect_reset() {
+	var context = /** @type {ComponentContextLegacy} */ (component_context);
+
+	render_effect(() => {
+		// Run dirty `$:` statements
+		for (var token of context.l.$) {
+			token.deps();
+
+			var effect = token.effect;
+
+			// If the effect is CLEAN, then make it MAYBE_DIRTY. This ensures we traverse through
+			// the effects dependencies and correctly ensure each dependency is up-to-date.
+			if ((effect.f & CLEAN) !== 0 && effect.deps !== null) {
+				set_signal_status(effect, MAYBE_DIRTY);
+			}
+
+			if (is_dirty(effect)) {
+				update_effect(effect);
+			}
+
+			token.ran = false;
+		}
+	});
+}
+
+/**
+ * @param {() => void | (() => void)} fn
+ * @returns {Effect}
+ */
+function async_effect(fn) {
+	return create_effect(ASYNC | EFFECT_PRESERVED, fn);
+}
+
+/**
+ * @param {() => void | (() => void)} fn
+ * @returns {Effect}
+ */
+function render_effect(fn, flags = 0) {
+	return create_effect(RENDER_EFFECT | flags, fn);
+}
+
+/**
+ * @param {(...expressions: any) => void | (() => void)} fn
+ * @param {Array<() => any>} sync
+ * @param {Array<() => Promise<any>>} async
+ * @param {Blocker[]} blockers
+ */
+function template_effect(fn, sync = [], async = [], blockers = []) {
+	flatten(blockers, sync, async, (values) => {
+		create_effect(RENDER_EFFECT, () => {
+			fn(...values.map(get));
+		});
+	});
+}
+
+/**
+ * @param {(() => void)} fn
+ * @param {number} flags
+ */
+function block(fn, flags = 0) {
+	var effect = create_effect(BLOCK_EFFECT | flags, fn);
+	return effect;
+}
+
+/**
+ * @param {(() => void)} fn
+ * @param {number} flags
+ */
+function managed(fn, flags = 0) {
+	var effect = create_effect(MANAGED_EFFECT | flags, fn);
+	return effect;
+}
+
+/**
+ * @param {(() => void)} fn
+ */
+function branch(fn) {
+	return create_effect(BRANCH_EFFECT | EFFECT_PRESERVED, fn);
+}
+
+/**
+ * @param {Effect} effect
+ */
+function execute_effect_teardown(effect) {
+	var teardown = effect.teardown;
+	if (teardown !== null) {
+		const previously_destroying_effect = is_destroying_effect;
+		const previous_reaction = active_reaction;
+		set_is_destroying_effect(true);
+		set_active_reaction(null);
+		try {
+			teardown.call(null);
+		} finally {
+			set_is_destroying_effect(previously_destroying_effect);
+			set_active_reaction(previous_reaction);
+		}
+	}
+}
+
+/**
+ * @param {Effect} signal
+ * @param {boolean} remove_dom
+ * @returns {void}
+ */
+function destroy_effect_children(signal, remove_dom = false) {
+	var effect = signal.first;
+	signal.first = signal.last = null;
+
+	while (effect !== null) {
+		const controller = effect.ac;
+
+		if (controller !== null) {
+			without_reactive_context(() => {
+				controller.abort(STALE_REACTION);
+			});
+		}
+
+		var next = effect.next;
+
+		if ((effect.f & ROOT_EFFECT) !== 0) {
+			// this is now an independent root
+			effect.parent = null;
+		} else {
+			destroy_effect(effect, remove_dom);
+		}
+
+		effect = next;
+	}
+}
+
+/**
+ * @param {Effect} signal
+ * @returns {void}
+ */
+function destroy_block_effect_children(signal) {
+	var effect = signal.first;
+
+	while (effect !== null) {
+		var next = effect.next;
+		if ((effect.f & BRANCH_EFFECT) === 0) {
+			destroy_effect(effect);
+		}
+		effect = next;
+	}
+}
+
+/**
+ * @param {Effect} effect
+ * @param {boolean} [remove_dom]
+ * @returns {void}
+ */
+function destroy_effect(effect, remove_dom = true) {
+	var removed = false;
+
+	if (
+		(remove_dom || (effect.f & HEAD_EFFECT) !== 0) &&
+		effect.nodes !== null &&
+		effect.nodes.end !== null
+	) {
+		remove_effect_dom(effect.nodes.start, /** @type {TemplateNode} */ (effect.nodes.end));
+		removed = true;
+	}
+
+	effect.f |= DESTROYING;
+	destroy_effect_children(effect, remove_dom && !removed);
+	remove_reactions(effect, 0);
+
+	var transitions = effect.nodes && effect.nodes.t;
+
+	if (transitions !== null) {
+		for (const transition of transitions) {
+			transition.stop();
+		}
+	}
+
+	execute_effect_teardown(effect);
+
+	effect.f ^= DESTROYING;
+	effect.f |= DESTROYED;
+
+	var parent = effect.parent;
+
+	// If the parent doesn't have any children, then skip this work altogether
+	if (parent !== null && parent.first !== null) {
+		unlink_effect(effect);
+	}
+
+	// `first` and `child` are nulled out in destroy_effect_children
+	// we don't null out `parent` so that error propagation can work correctly
+	effect.next =
+		effect.prev =
+		effect.teardown =
+		effect.ctx =
+		effect.deps =
+		effect.fn =
+		effect.nodes =
+		effect.ac =
+		effect.b =
+			null;
+}
+
+/**
+ *
+ * @param {TemplateNode | null} node
+ * @param {TemplateNode} end
+ */
+function remove_effect_dom(node, end) {
+	while (node !== null) {
+		/** @type {TemplateNode | null} */
+		var next = node === end ? null : get_next_sibling(node);
+
+		node.remove();
+		node = next;
+	}
+}
+
+/**
+ * Detach an effect from the effect tree, freeing up memory and
+ * reducing the amount of work that happens on subsequent traversals
+ * @param {Effect} effect
+ */
+function unlink_effect(effect) {
+	var parent = effect.parent;
+	var prev = effect.prev;
+	var next = effect.next;
+
+	if (prev !== null) prev.next = next;
+	if (next !== null) next.prev = prev;
+
+	if (parent !== null) {
+		if (parent.first === effect) parent.first = next;
+		if (parent.last === effect) parent.last = prev;
+	}
+}
+
+/**
+ * When a block effect is removed, we don't immediately destroy it or yank it
+ * out of the DOM, because it might have transitions. Instead, we 'pause' it.
+ * It stays around (in memory, and in the DOM) until outro transitions have
+ * completed, and if the state change is reversed then we _resume_ it.
+ * A paused effect does not update, and the DOM subtree becomes inert.
+ * @param {Effect} effect
+ * @param {() => void} [callback]
+ * @param {boolean} [destroy]
+ */
+function pause_effect(effect, callback, destroy = true) {
+	/** @type {TransitionManager[]} */
+	var transitions = [];
+
+	pause_children(effect, transitions, true);
+
+	var fn = () => {
+		if (destroy) destroy_effect(effect);
+		if (callback) callback();
+	};
+
+	var remaining = transitions.length;
+	if (remaining > 0) {
+		var check = () => --remaining || fn();
+		for (var transition of transitions) {
+			transition.out(check);
+		}
+	} else {
+		fn();
+	}
+}
+
+/**
+ * @param {Effect} effect
+ * @param {TransitionManager[]} transitions
+ * @param {boolean} local
+ */
+function pause_children(effect, transitions, local) {
+	if ((effect.f & INERT) !== 0) return;
+	effect.f ^= INERT;
+
+	var t = effect.nodes && effect.nodes.t;
+
+	if (t !== null) {
+		for (const transition of t) {
+			if (transition.is_global || local) {
+				transitions.push(transition);
+			}
+		}
+	}
+
+	var child = effect.first;
+
+	while (child !== null) {
+		var sibling = child.next;
+
+		// If this child is a root effect, then it will become an independent root when its parent
+		// is destroyed, it should therefore not become inert nor partake in transitions.
+		if ((child.f & ROOT_EFFECT) === 0) {
+			var transparent =
+				(child.f & EFFECT_TRANSPARENT) !== 0 ||
+				// If this is a branch effect without a block effect parent,
+				// it means the parent block effect was pruned. In that case,
+				// transparency information was transferred to the branch effect.
+				((child.f & BRANCH_EFFECT) !== 0 && (effect.f & BLOCK_EFFECT) !== 0);
+			// TODO we don't need to call pause_children recursively with a linked list in place
+			// it's slightly more involved though as we have to account for `transparent` changing
+			// through the tree.
+			pause_children(child, transitions, transparent ? local : false);
+		}
+
+		child = sibling;
+	}
+}
+
+/**
+ * The opposite of `pause_effect`. We call this if (for example)
+ * `x` becomes falsy then truthy: `{#if x}...{/if}`
+ * @param {Effect} effect
+ */
+function resume_effect(effect) {
+	resume_children(effect, true);
+}
+
+/**
+ * @param {Effect} effect
+ * @param {boolean} local
+ */
+function resume_children(effect, local) {
+	if ((effect.f & INERT) === 0) return;
+	effect.f ^= INERT;
+
+	// If a dependency of this effect changed while it was paused,
+	// schedule the effect to update. we don't use `is_dirty`
+	// here because we don't want to eagerly recompute a derived like
+	// `{#if foo}{foo.bar()}{/if}` if `foo` is now `undefined
+	if ((effect.f & CLEAN) === 0) {
+		set_signal_status(effect, DIRTY);
+		Batch.ensure().schedule(effect); // Assumption: This happens during the commit phase of the batch, causing another flush, but it's safe
+	}
+
+	var child = effect.first;
+
+	while (child !== null) {
+		var sibling = child.next;
+		var transparent = (child.f & EFFECT_TRANSPARENT) !== 0 || (child.f & BRANCH_EFFECT) !== 0;
+		// TODO we don't need to call resume_children recursively with a linked list in place
+		// it's slightly more involved though as we have to account for `transparent` changing
+		// through the tree.
+		resume_children(child, transparent ? local : false);
+		child = sibling;
+	}
+
+	var t = effect.nodes && effect.nodes.t;
+
+	if (t !== null) {
+		for (const transition of t) {
+			if (transition.is_global || local) {
+				transition.in();
+			}
+		}
+	}
+}
+
+/**
+ * @param {Effect} effect
+ * @param {DocumentFragment} fragment
+ */
+function move_effect(effect, fragment) {
+	if (!effect.nodes) return;
+
+	/** @type {TemplateNode | null} */
+	var node = effect.nodes.start;
+	var end = effect.nodes.end;
+
+	while (node !== null) {
+		/** @type {TemplateNode | null} */
+		var next = node === end ? null : get_next_sibling(node);
+
+		fragment.append(node);
+		node = next;
 	}
 }
 
@@ -4404,638 +4158,6 @@ function deep_read(value, visited = new Set()) {
 	}
 }
 
-/** @import { Blocker, ComponentContext, ComponentContextLegacy, Derived, Effect, TemplateNode, TransitionManager } from '#client' */
-
-/**
- * @param {'$effect' | '$effect.pre' | '$inspect'} rune
- */
-function validate_effect(rune) {
-	if (active_effect === null) {
-		if (active_reaction === null) {
-			effect_orphan();
-		}
-
-		effect_in_unowned_derived();
-	}
-
-	if (is_destroying_effect) {
-		effect_in_teardown();
-	}
-}
-
-/**
- * @param {Effect} effect
- * @param {Effect} parent_effect
- */
-function push_effect(effect, parent_effect) {
-	var parent_last = parent_effect.last;
-	if (parent_last === null) {
-		parent_effect.last = parent_effect.first = effect;
-	} else {
-		parent_last.next = effect;
-		effect.prev = parent_last;
-		parent_effect.last = effect;
-	}
-}
-
-/**
- * @param {number} type
- * @param {null | (() => void | (() => void))} fn
- * @returns {Effect}
- */
-function create_effect(type, fn) {
-	var parent = active_effect;
-
-	if (parent !== null && (parent.f & INERT) !== 0) {
-		type |= INERT;
-	}
-
-	/** @type {Effect} */
-	var effect = {
-		ctx: component_context,
-		deps: null,
-		nodes: null,
-		f: type | DIRTY | CONNECTED,
-		first: null,
-		fn,
-		last: null,
-		next: null,
-		parent,
-		b: parent && parent.b,
-		prev: null,
-		teardown: null,
-		wv: 0,
-		ac: null
-	};
-
-	current_batch?.register_created_effect(effect);
-
-	/** @type {Effect | null} */
-	var e = effect;
-
-	if ((type & EFFECT) !== 0) {
-		if (collected_effects !== null) {
-			// created during traversal — collect and run afterwards
-			collected_effects.push(effect);
-		} else {
-			// schedule for later
-			Batch.ensure().schedule(effect);
-		}
-	} else if (fn !== null) {
-		try {
-			update_effect(effect);
-		} catch (e) {
-			destroy_effect(effect);
-			throw e;
-		}
-
-		// if an effect doesn't need to be kept in the tree (because it
-		// won't re-run, has no DOM, and has no teardown etc)
-		// then we skip it and go to its child (if any)
-		if (
-			e.deps === null &&
-			e.teardown === null &&
-			e.nodes === null &&
-			e.first === e.last && // either `null`, or a singular child
-			(e.f & EFFECT_PRESERVED) === 0
-		) {
-			e = e.first;
-			if ((type & BLOCK_EFFECT) !== 0 && (type & EFFECT_TRANSPARENT) !== 0 && e !== null) {
-				e.f |= EFFECT_TRANSPARENT;
-			}
-		}
-	}
-
-	if (e !== null) {
-		e.parent = parent;
-
-		if (parent !== null) {
-			push_effect(e, parent);
-		}
-
-		// if we're in a derived, add the effect there too
-		if (
-			active_reaction !== null &&
-			(active_reaction.f & DERIVED) !== 0 &&
-			(type & ROOT_EFFECT) === 0
-		) {
-			var derived = /** @type {Derived} */ (active_reaction);
-			(derived.effects ??= []).push(e);
-		}
-	}
-
-	return effect;
-}
-
-/**
- * Internal representation of `$effect.tracking()`
- * @returns {boolean}
- */
-function effect_tracking() {
-	return active_reaction !== null && !untracking;
-}
-
-/**
- * @param {() => void} fn
- */
-function teardown(fn) {
-	const effect = create_effect(RENDER_EFFECT, null);
-	set_signal_status(effect, CLEAN);
-	effect.teardown = fn;
-	return effect;
-}
-
-/**
- * Internal representation of `$effect(...)`
- * @param {() => void | (() => void)} fn
- */
-function user_effect(fn) {
-	validate_effect();
-
-	// Non-nested `$effect(...)` in a component should be deferred
-	// until the component is mounted
-	var flags = /** @type {Effect} */ (active_effect).f;
-	var defer =
-		!active_reaction &&
-		(flags & BRANCH_EFFECT) !== 0 &&
-		component_context !== null &&
-		!component_context.i;
-
-	if (defer) {
-		// Top-level `$effect(...)` in an unmounted component — defer until mount
-		var context = /** @type {ComponentContext} */ (component_context);
-		(context.e ??= []).push(fn);
-	} else {
-		// Everything else — create immediately
-		return create_user_effect(fn);
-	}
-}
-
-/**
- * @param {() => void | (() => void)} fn
- */
-function create_user_effect(fn) {
-	return create_effect(EFFECT | USER_EFFECT, fn);
-}
-
-/**
- * Internal representation of `$effect.pre(...)`
- * @param {() => void | (() => void)} fn
- * @returns {Effect}
- */
-function user_pre_effect(fn) {
-	validate_effect();
-	return create_effect(RENDER_EFFECT | USER_EFFECT, fn);
-}
-
-/**
- * An effect root whose children can transition out
- * @param {() => void} fn
- * @returns {(options?: { outro?: boolean }) => Promise<void>}
- */
-function component_root(fn) {
-	Batch.ensure();
-	const effect = create_effect(ROOT_EFFECT | EFFECT_PRESERVED, fn);
-
-	return (options = {}) => {
-		return new Promise((fulfil) => {
-			if (options.outro) {
-				pause_effect(effect, () => {
-					destroy_effect(effect);
-					fulfil(undefined);
-				});
-			} else {
-				destroy_effect(effect);
-				fulfil(undefined);
-			}
-		});
-	};
-}
-
-/**
- * @param {() => void | (() => void)} fn
- * @returns {Effect}
- */
-function effect(fn) {
-	return create_effect(EFFECT, fn);
-}
-
-/**
- * Internal representation of `$: ..`
- * @param {() => any} deps
- * @param {() => void | (() => void)} fn
- */
-function legacy_pre_effect(deps, fn) {
-	var context = /** @type {ComponentContextLegacy} */ (component_context);
-
-	/** @type {{ effect: null | Effect, ran: boolean, deps: () => any }} */
-	var token = { effect: null, ran: false, deps };
-
-	context.l.$.push(token);
-
-	token.effect = render_effect(() => {
-		deps();
-
-		// If this legacy pre effect has already run before the end of the reset, then
-		// bail out to emulate the same behavior.
-		if (token.ran) return;
-
-		token.ran = true;
-
-		var effect = /** @type {Effect} */ (active_effect);
-
-		// here, we lie: by setting `active_effect` to be the parent branch, any writes
-		// that happen inside `fn` will _not_ cause an unnecessary reschedule, because
-		// the affected effects will be children of `active_effect`. this is safe
-		// because these effects are known to run in the correct order
-		try {
-			set_active_effect(effect.parent);
-			untrack(fn);
-		} finally {
-			set_active_effect(effect);
-		}
-	});
-}
-
-function legacy_pre_effect_reset() {
-	var context = /** @type {ComponentContextLegacy} */ (component_context);
-
-	render_effect(() => {
-		// Run dirty `$:` statements
-		for (var token of context.l.$) {
-			token.deps();
-
-			var effect = token.effect;
-
-			// If the effect is CLEAN, then make it MAYBE_DIRTY. This ensures we traverse through
-			// the effects dependencies and correctly ensure each dependency is up-to-date.
-			if ((effect.f & CLEAN) !== 0 && effect.deps !== null) {
-				set_signal_status(effect, MAYBE_DIRTY);
-			}
-
-			if (is_dirty(effect)) {
-				update_effect(effect);
-			}
-
-			token.ran = false;
-		}
-	});
-}
-
-/**
- * @param {() => void | (() => void)} fn
- * @returns {Effect}
- */
-function async_effect(fn) {
-	return create_effect(ASYNC | EFFECT_PRESERVED, fn);
-}
-
-/**
- * @param {() => void | (() => void)} fn
- * @returns {Effect}
- */
-function render_effect(fn, flags = 0) {
-	return create_effect(RENDER_EFFECT | flags, fn);
-}
-
-/**
- * @param {(...expressions: any) => void | (() => void)} fn
- * @param {Array<() => any>} sync
- * @param {Array<() => Promise<any>>} async
- * @param {Blocker[]} blockers
- */
-function template_effect(fn, sync = [], async = [], blockers = []) {
-	flatten(blockers, sync, async, (values) => {
-		create_effect(RENDER_EFFECT, () => {
-			fn(...values.map(get));
-		});
-	});
-}
-
-/**
- * @param {(() => void)} fn
- * @param {number} flags
- */
-function block(fn, flags = 0) {
-	var effect = create_effect(BLOCK_EFFECT | flags, fn);
-	return effect;
-}
-
-/**
- * @param {(() => void)} fn
- * @param {number} flags
- */
-function managed(fn, flags = 0) {
-	var effect = create_effect(MANAGED_EFFECT | flags, fn);
-	return effect;
-}
-
-/**
- * @param {(() => void)} fn
- */
-function branch(fn) {
-	return create_effect(BRANCH_EFFECT | EFFECT_PRESERVED, fn);
-}
-
-/**
- * @param {Effect} effect
- */
-function execute_effect_teardown(effect) {
-	var teardown = effect.teardown;
-	if (teardown !== null) {
-		const previously_destroying_effect = is_destroying_effect;
-		const previous_reaction = active_reaction;
-		set_is_destroying_effect(true);
-		set_active_reaction(null);
-		try {
-			teardown.call(null);
-		} finally {
-			set_is_destroying_effect(previously_destroying_effect);
-			set_active_reaction(previous_reaction);
-		}
-	}
-}
-
-/**
- * @param {Effect} signal
- * @param {boolean} remove_dom
- * @returns {void}
- */
-function destroy_effect_children(signal, remove_dom = false) {
-	var effect = signal.first;
-	signal.first = signal.last = null;
-
-	while (effect !== null) {
-		const controller = effect.ac;
-
-		if (controller !== null) {
-			without_reactive_context(() => {
-				controller.abort(STALE_REACTION);
-			});
-		}
-
-		var next = effect.next;
-
-		if ((effect.f & ROOT_EFFECT) !== 0) {
-			// this is now an independent root
-			effect.parent = null;
-		} else {
-			destroy_effect(effect, remove_dom);
-		}
-
-		effect = next;
-	}
-}
-
-/**
- * @param {Effect} signal
- * @returns {void}
- */
-function destroy_block_effect_children(signal) {
-	var effect = signal.first;
-
-	while (effect !== null) {
-		var next = effect.next;
-		if ((effect.f & BRANCH_EFFECT) === 0) {
-			destroy_effect(effect);
-		}
-		effect = next;
-	}
-}
-
-/**
- * @param {Effect} effect
- * @param {boolean} [remove_dom]
- * @returns {void}
- */
-function destroy_effect(effect, remove_dom = true) {
-	var removed = false;
-
-	if (
-		(remove_dom || (effect.f & HEAD_EFFECT) !== 0) &&
-		effect.nodes !== null &&
-		effect.nodes.end !== null
-	) {
-		remove_effect_dom(effect.nodes.start, /** @type {TemplateNode} */ (effect.nodes.end));
-		removed = true;
-	}
-
-	effect.f |= DESTROYING;
-	destroy_effect_children(effect, remove_dom && !removed);
-	remove_reactions(effect, 0);
-
-	var transitions = effect.nodes && effect.nodes.t;
-
-	if (transitions !== null) {
-		for (const transition of transitions) {
-			transition.stop();
-		}
-	}
-
-	execute_effect_teardown(effect);
-
-	effect.f ^= DESTROYING;
-	effect.f |= DESTROYED;
-
-	var parent = effect.parent;
-
-	// If the parent doesn't have any children, then skip this work altogether
-	if (parent !== null && parent.first !== null) {
-		unlink_effect(effect);
-	}
-
-	// `first` and `child` are nulled out in destroy_effect_children
-	// we don't null out `parent` so that error propagation can work correctly
-	effect.next =
-		effect.prev =
-		effect.teardown =
-		effect.ctx =
-		effect.deps =
-		effect.fn =
-		effect.nodes =
-		effect.ac =
-		effect.b =
-			null;
-}
-
-/**
- *
- * @param {TemplateNode | null} node
- * @param {TemplateNode} end
- */
-function remove_effect_dom(node, end) {
-	while (node !== null) {
-		/** @type {TemplateNode | null} */
-		var next = node === end ? null : get_next_sibling(node);
-
-		node.remove();
-		node = next;
-	}
-}
-
-/**
- * Detach an effect from the effect tree, freeing up memory and
- * reducing the amount of work that happens on subsequent traversals
- * @param {Effect} effect
- */
-function unlink_effect(effect) {
-	var parent = effect.parent;
-	var prev = effect.prev;
-	var next = effect.next;
-
-	if (prev !== null) prev.next = next;
-	if (next !== null) next.prev = prev;
-
-	if (parent !== null) {
-		if (parent.first === effect) parent.first = next;
-		if (parent.last === effect) parent.last = prev;
-	}
-}
-
-/**
- * When a block effect is removed, we don't immediately destroy it or yank it
- * out of the DOM, because it might have transitions. Instead, we 'pause' it.
- * It stays around (in memory, and in the DOM) until outro transitions have
- * completed, and if the state change is reversed then we _resume_ it.
- * A paused effect does not update, and the DOM subtree becomes inert.
- * @param {Effect} effect
- * @param {() => void} [callback]
- * @param {boolean} [destroy]
- */
-function pause_effect(effect, callback, destroy = true) {
-	/** @type {TransitionManager[]} */
-	var transitions = [];
-
-	pause_children(effect, transitions, true);
-
-	var fn = () => {
-		if (destroy) destroy_effect(effect);
-		if (callback) callback();
-	};
-
-	var remaining = transitions.length;
-	if (remaining > 0) {
-		var check = () => --remaining || fn();
-		for (var transition of transitions) {
-			transition.out(check);
-		}
-	} else {
-		fn();
-	}
-}
-
-/**
- * @param {Effect} effect
- * @param {TransitionManager[]} transitions
- * @param {boolean} local
- */
-function pause_children(effect, transitions, local) {
-	if ((effect.f & INERT) !== 0) return;
-	effect.f ^= INERT;
-
-	var t = effect.nodes && effect.nodes.t;
-
-	if (t !== null) {
-		for (const transition of t) {
-			if (transition.is_global || local) {
-				transitions.push(transition);
-			}
-		}
-	}
-
-	var child = effect.first;
-
-	while (child !== null) {
-		var sibling = child.next;
-
-		// If this child is a root effect, then it will become an independent root when its parent
-		// is destroyed, it should therefore not become inert nor partake in transitions.
-		if ((child.f & ROOT_EFFECT) === 0) {
-			var transparent =
-				(child.f & EFFECT_TRANSPARENT) !== 0 ||
-				// If this is a branch effect without a block effect parent,
-				// it means the parent block effect was pruned. In that case,
-				// transparency information was transferred to the branch effect.
-				((child.f & BRANCH_EFFECT) !== 0 && (effect.f & BLOCK_EFFECT) !== 0);
-			// TODO we don't need to call pause_children recursively with a linked list in place
-			// it's slightly more involved though as we have to account for `transparent` changing
-			// through the tree.
-			pause_children(child, transitions, transparent ? local : false);
-		}
-
-		child = sibling;
-	}
-}
-
-/**
- * The opposite of `pause_effect`. We call this if (for example)
- * `x` becomes falsy then truthy: `{#if x}...{/if}`
- * @param {Effect} effect
- */
-function resume_effect(effect) {
-	resume_children(effect, true);
-}
-
-/**
- * @param {Effect} effect
- * @param {boolean} local
- */
-function resume_children(effect, local) {
-	if ((effect.f & INERT) === 0) return;
-	effect.f ^= INERT;
-
-	// If a dependency of this effect changed while it was paused,
-	// schedule the effect to update. we don't use `is_dirty`
-	// here because we don't want to eagerly recompute a derived like
-	// `{#if foo}{foo.bar()}{/if}` if `foo` is now `undefined
-	if ((effect.f & CLEAN) === 0) {
-		set_signal_status(effect, DIRTY);
-		Batch.ensure().schedule(effect); // Assumption: This happens during the commit phase of the batch, causing another flush, but it's safe
-	}
-
-	var child = effect.first;
-
-	while (child !== null) {
-		var sibling = child.next;
-		var transparent = (child.f & EFFECT_TRANSPARENT) !== 0 || (child.f & BRANCH_EFFECT) !== 0;
-		// TODO we don't need to call resume_children recursively with a linked list in place
-		// it's slightly more involved though as we have to account for `transparent` changing
-		// through the tree.
-		resume_children(child, transparent ? local : false);
-		child = sibling;
-	}
-
-	var t = effect.nodes && effect.nodes.t;
-
-	if (t !== null) {
-		for (const transition of t) {
-			if (transition.is_global || local) {
-				transition.in();
-			}
-		}
-	}
-}
-
-/**
- * @param {Effect} effect
- * @param {DocumentFragment} fragment
- */
-function move_effect(effect, fragment) {
-	if (!effect.nodes) return;
-
-	/** @type {TemplateNode | null} */
-	var node = effect.nodes.start;
-	var end = effect.nodes.end;
-
-	while (node !== null) {
-		/** @type {TemplateNode | null} */
-		var next = node === end ? null : get_next_sibling(node);
-
-		fragment.append(node);
-		node = next;
-	}
-}
-
 /**
  * Used on elements, as a map of event type -> event handler,
  * and on events themselves to track which element handled an event
@@ -5344,10 +4466,6 @@ function from_html(content, flags) {
 	var has_start = !content.startsWith('<!>');
 
 	return () => {
-		if (hydrating) {
-			assign_nodes(hydrate_node, null);
-			return hydrate_node;
-		}
 
 		if (node === undefined) {
 			node = create_fragment_from_html(has_start ? content : '<!>' + content);
@@ -5385,10 +4503,6 @@ function from_namespace(content, flags, ns = 'svg') {
 	var node;
 
 	return () => {
-		if (hydrating) {
-			assign_nodes(hydrate_node, null);
-			return hydrate_node;
-		}
 
 		if (!node) {
 			var fragment = /** @type {DocumentFragment} */ (create_fragment_from_html(wrapped));
@@ -5422,11 +4536,6 @@ function from_svg(content, flags) {
  * @returns {TemplateNode | DocumentFragment}
  */
 function comment() {
-	// we're not delegating to `template` here for performance reasons
-	if (hydrating) {
-		assign_nodes(hydrate_node, null);
-		return hydrate_node;
-	}
 
 	var frag = document.createDocumentFragment();
 	var start = document.createComment('');
@@ -5445,19 +4554,6 @@ function comment() {
  * @param {DocumentFragment | Element} dom
  */
 function append(anchor, dom) {
-	if (hydrating) {
-		var effect = /** @type {Effect & { nodes: EffectNodes }} */ (active_effect);
-
-		// When hydrating and outer component and an inner component is async, i.e. blocked on a promise,
-		// then by the time the inner resolves we have already advanced to the end of the hydrated nodes
-		// of the parent component. Check for defined for that reason to avoid rewinding the parent's end marker.
-		if ((effect.f & REACTION_RAN) === 0 || effect.nodes.end === null) {
-			effect.nodes.end = hydrate_node;
-		}
-
-		hydrate_next();
-		return;
-	}
 
 	if (anchor === null) {
 		// edge case — void `<svelte:element>` with content
@@ -5539,25 +4635,6 @@ function normalize_attribute(name) {
 	return ATTRIBUTE_ALIASES[name] ?? name;
 }
 
-/**
- * Subset of delegated events which should be passive by default.
- * These two are already passive via browser defaults on window, document and body.
- * But since
- * - we're delegating them
- * - they happen often
- * - they apply to mobile which is generally less performant
- * we're marking them as passive by default for other elements, too.
- */
-const PASSIVE_EVENTS = ['touchstart', 'touchmove'];
-
-/**
- * Returns `true` if `name` is a passive event
- * @param {string} name
- */
-function is_passive_event(name) {
-	return PASSIVE_EVENTS.includes(name);
-}
-
 /** @import { ComponentContext, Effect, EffectNodes, TemplateNode } from '#client' */
 /** @import { Component, ComponentType, SvelteComponent, MountOptions } from '../../index.js' */
 
@@ -5575,428 +4652,6 @@ function set_text(text, value) {
 		text.nodeValue = `${str}`;
 	}
 }
-
-/**
- * Mounts a component to the given target and returns the exports and potentially the props (if compiled with `accessors: true`) of the component.
- * Transitions will play during the initial render unless the `intro` option is set to `false`.
- *
- * @template {Record<string, any>} Props
- * @template {Record<string, any>} Exports
- * @param {ComponentType<SvelteComponent<Props>> | Component<Props, Exports, any>} component
- * @param {MountOptions<Props>} options
- * @returns {Exports}
- */
-function mount(component, options) {
-	return _mount(component, options);
-}
-
-/**
- * Hydrates a component on the given target and returns the exports and potentially the props (if compiled with `accessors: true`) of the component
- *
- * @template {Record<string, any>} Props
- * @template {Record<string, any>} Exports
- * @param {ComponentType<SvelteComponent<Props>> | Component<Props, Exports, any>} component
- * @param {{} extends Props ? {
- * 		target: Document | Element | ShadowRoot;
- * 		props?: Props;
- * 		events?: Record<string, (e: any) => any>;
- *  	context?: Map<any, any>;
- * 		intro?: boolean;
- * 		recover?: boolean;
- *		transformError?: (error: unknown) => unknown;
- * 	} : {
- * 		target: Document | Element | ShadowRoot;
- * 		props: Props;
- * 		events?: Record<string, (e: any) => any>;
- *  	context?: Map<any, any>;
- * 		intro?: boolean;
- * 		recover?: boolean;
- *		transformError?: (error: unknown) => unknown;
- * 	}} options
- * @returns {Exports}
- */
-function hydrate(component, options) {
-	init_operations();
-	options.intro = options.intro ?? false;
-	const target = options.target;
-	const was_hydrating = hydrating;
-	const previous_hydrate_node = hydrate_node;
-
-	try {
-		var anchor = get_first_child(target);
-
-		while (
-			anchor &&
-			(anchor.nodeType !== COMMENT_NODE || /** @type {Comment} */ (anchor).data !== HYDRATION_START)
-		) {
-			anchor = get_next_sibling(anchor);
-		}
-
-		if (!anchor) {
-			throw HYDRATION_ERROR;
-		}
-
-		set_hydrating(true);
-		set_hydrate_node(/** @type {Comment} */ (anchor));
-
-		const instance = _mount(component, { ...options, anchor });
-
-		set_hydrating(false);
-
-		return /**  @type {Exports} */ (instance);
-	} catch (error) {
-		// re-throw Svelte errors - they are certainly not related to hydration
-		if (
-			error instanceof Error &&
-			error.message.split('\n').some((line) => line.startsWith('https://svelte.dev/e/'))
-		) {
-			throw error;
-		}
-		if (error !== HYDRATION_ERROR) {
-			// eslint-disable-next-line no-console
-			console.warn('Failed to hydrate: ', error);
-		}
-
-		if (options.recover === false) {
-			hydration_failed();
-		}
-
-		// If an error occurred above, the operations might not yet have been initialised.
-		init_operations();
-		clear_text_content(target);
-
-		set_hydrating(false);
-		return mount(component, options);
-	} finally {
-		set_hydrating(was_hydrating);
-		set_hydrate_node(previous_hydrate_node);
-	}
-}
-
-/** @type {Map<EventTarget, Map<string, number>>} */
-const listeners = new Map();
-
-/**
- * @template {Record<string, any>} Exports
- * @param {ComponentType<SvelteComponent<any>> | Component<any>} Component
- * @param {MountOptions} options
- * @returns {Exports}
- */
-function _mount(
-	Component,
-	{ target, anchor, props = {}, events, context, intro = true, transformError }
-) {
-	init_operations();
-
-	/** @type {Exports} */
-	// @ts-expect-error will be defined because the render effect runs synchronously
-	var component = undefined;
-
-	var unmount = component_root(() => {
-		var anchor_node = anchor ?? target.appendChild(create_text());
-
-		boundary(
-			/** @type {TemplateNode} */ (anchor_node),
-			{
-				pending: () => {}
-			},
-			(anchor_node) => {
-				push({});
-				var ctx = /** @type {ComponentContext} */ (component_context);
-				if (context) ctx.c = context;
-
-				if (events) {
-					// We can't spread the object or else we'd lose the state proxy stuff, if it is one
-					/** @type {any} */ (props).$$events = events;
-				}
-
-				if (hydrating) {
-					assign_nodes(/** @type {TemplateNode} */ (anchor_node), null);
-				}
-				// @ts-expect-error the public typings are not what the actual function looks like
-				component = Component(anchor_node, props) || {};
-
-				if (hydrating) {
-					/** @type {Effect & { nodes: EffectNodes }} */ (active_effect).nodes.end = hydrate_node;
-
-					if (
-						hydrate_node === null ||
-						hydrate_node.nodeType !== COMMENT_NODE ||
-						/** @type {Comment} */ (hydrate_node).data !== HYDRATION_END
-					) {
-						hydration_mismatch();
-						throw HYDRATION_ERROR;
-					}
-				}
-
-				pop();
-			},
-			transformError
-		);
-
-		// Setup event delegation _after_ component is mounted - if an error would happen during mount, it would otherwise not be cleaned up
-		/** @type {Set<string>} */
-		var registered_events = new Set();
-
-		/** @param {Array<string>} events */
-		var event_handle = (events) => {
-			for (var i = 0; i < events.length; i++) {
-				var event_name = events[i];
-
-				if (registered_events.has(event_name)) continue;
-				registered_events.add(event_name);
-
-				var passive = is_passive_event(event_name);
-
-				// Add the event listener to both the container and the document.
-				// The container listener ensures we catch events from within in case
-				// the outer content stops propagation of the event.
-				//
-				// The document listener ensures we catch events that originate from elements that were
-				// manually moved outside of the container (e.g. via manual portals).
-				for (const node of [target, document]) {
-					var counts = listeners.get(node);
-
-					if (counts === undefined) {
-						counts = new Map();
-						listeners.set(node, counts);
-					}
-
-					var count = counts.get(event_name);
-
-					if (count === undefined) {
-						node.addEventListener(event_name, handle_event_propagation, { passive });
-						counts.set(event_name, 1);
-					} else {
-						counts.set(event_name, count + 1);
-					}
-				}
-			}
-		};
-
-		event_handle(array_from(all_registered_events));
-		root_event_handles.add(event_handle);
-
-		return () => {
-			for (var event_name of registered_events) {
-				for (const node of [target, document]) {
-					var counts = /** @type {Map<string, number>} */ (listeners.get(node));
-					var count = /** @type {number} */ (counts.get(event_name));
-
-					if (--count == 0) {
-						node.removeEventListener(event_name, handle_event_propagation);
-						counts.delete(event_name);
-
-						if (counts.size === 0) {
-							listeners.delete(node);
-						}
-					} else {
-						counts.set(event_name, count);
-					}
-				}
-			}
-
-			root_event_handles.delete(event_handle);
-
-			if (anchor_node !== anchor) {
-				anchor_node.parentNode?.removeChild(anchor_node);
-			}
-		};
-	});
-
-	mounted_components.set(component, unmount);
-	return component;
-}
-
-/**
- * References of the components that were mounted or hydrated.
- * Uses a `WeakMap` to avoid memory leaks.
- */
-let mounted_components = new WeakMap();
-
-/**
- * Unmounts a component that was previously mounted using `mount` or `hydrate`.
- *
- * Since 5.13.0, if `options.outro` is `true`, [transitions](https://svelte.dev/docs/svelte/transition) will play before the component is removed from the DOM.
- *
- * Returns a `Promise` that resolves after transitions have completed if `options.outro` is true, or immediately otherwise (prior to 5.13.0, returns `void`).
- *
- * ```js
- * import { mount, unmount } from 'svelte';
- * import App from './App.svelte';
- *
- * const app = mount(App, { target: document.body });
- *
- * // later...
- * unmount(app, { outro: true });
- * ```
- * @param {Record<string, any>} component
- * @param {{ outro?: boolean }} [options]
- * @returns {Promise<void>}
- */
-function unmount(component, options) {
-	const fn = mounted_components.get(component);
-
-	if (fn) {
-		mounted_components.delete(component);
-		return fn(options);
-	}
-
-	return Promise.resolve();
-}
-
-/** @import { ComponentConstructorOptions, ComponentType, SvelteComponent, Component } from 'svelte' */
-
-/**
- * Takes the same options as a Svelte 4 component and the component function and returns a Svelte 4 compatible component.
- *
- * @deprecated Use this only as a temporary solution to migrate your imperative component code to Svelte 5.
- *
- * @template {Record<string, any>} Props
- * @template {Record<string, any>} Exports
- * @template {Record<string, any>} Events
- * @template {Record<string, any>} Slots
- *
- * @param {ComponentConstructorOptions<Props> & {
- * 	component: ComponentType<SvelteComponent<Props, Events, Slots>> | Component<Props>;
- * }} options
- * @returns {SvelteComponent<Props, Events, Slots> & Exports}
- */
-function createClassComponent(options) {
-	// @ts-expect-error $$prop_def etc are not actually defined
-	return new Svelte4Component(options);
-}
-
-/**
- * Support using the component as both a class and function during the transition period
- * @typedef  {{new (o: ComponentConstructorOptions): SvelteComponent;(...args: Parameters<Component<Record<string, any>>>): ReturnType<Component<Record<string, any>, Record<string, any>>>;}} LegacyComponentType
- */
-
-class Svelte4Component {
-	/** @type {any} */
-	#events;
-
-	/** @type {Record<string, any>} */
-	#instance;
-
-	/**
-	 * @param {ComponentConstructorOptions & {
-	 *  component: any;
-	 * }} options
-	 */
-	constructor(options) {
-		var sources = new Map();
-
-		/**
-		 * @param {string | symbol} key
-		 * @param {unknown} value
-		 */
-		var add_source = (key, value) => {
-			var s = mutable_source(value, false, false);
-			sources.set(key, s);
-			return s;
-		};
-
-		// Replicate coarse-grained props through a proxy that has a version source for
-		// each property, which is incremented on updates to the property itself. Do not
-		// use our $state proxy because that one has fine-grained reactivity.
-		const props = new Proxy(
-			{ ...(options.props || {}), $$events: {} },
-			{
-				get(target, prop) {
-					return get(sources.get(prop) ?? add_source(prop, Reflect.get(target, prop)));
-				},
-				has(target, prop) {
-					// Necessary to not throw "invalid binding" validation errors on the component side
-					if (prop === LEGACY_PROPS) return true;
-
-					get(sources.get(prop) ?? add_source(prop, Reflect.get(target, prop)));
-					return Reflect.has(target, prop);
-				},
-				set(target, prop, value) {
-					set(sources.get(prop) ?? add_source(prop, value), value);
-					return Reflect.set(target, prop, value);
-				}
-			}
-		);
-
-		this.#instance = (options.hydrate ? hydrate : mount)(options.component, {
-			target: options.target,
-			anchor: options.anchor,
-			props,
-			context: options.context,
-			intro: options.intro ?? false,
-			recover: options.recover,
-			transformError: options.transformError
-		});
-
-		// We don't flushSync for custom element wrappers or if the user doesn't want it,
-		// or if we're in async mode since `flushSync()` will fail
-		if ((!options?.props?.$$host || options.sync === false)) {
-			flushSync();
-		}
-
-		this.#events = props.$$events;
-
-		for (const key of Object.keys(this.#instance)) {
-			if (key === '$set' || key === '$destroy' || key === '$on') continue;
-			define_property(this, key, {
-				get() {
-					return this.#instance[key];
-				},
-				/** @param {any} value */
-				set(value) {
-					this.#instance[key] = value;
-				},
-				enumerable: true
-			});
-		}
-
-		this.#instance.$set = /** @param {Record<string, any>} next */ (next) => {
-			Object.assign(props, next);
-		};
-
-		this.#instance.$destroy = () => {
-			unmount(this.#instance);
-		};
-	}
-
-	/** @param {Record<string, any>} props */
-	$set(props) {
-		this.#instance.$set(props);
-	}
-
-	/**
-	 * @param {string} event
-	 * @param {(...args: any[]) => any} callback
-	 * @returns {any}
-	 */
-	$on(event, callback) {
-		this.#events[event] = this.#events[event] || [];
-
-		/** @param {any[]} args */
-		const cb = (...args) => callback.call(this, ...args);
-		this.#events[event].push(cb);
-		return () => {
-			this.#events[event] = this.#events[event].filter(/** @param {any} fn */ (fn) => fn !== cb);
-		};
-	}
-
-	$destroy() {
-		this.#instance.$destroy();
-	}
-}
-
-// generated during release, do not modify
-
-const PUBLIC_VERSION = '5';
-
-if (typeof window !== 'undefined') {
-	// @ts-expect-error
-	((window.__svelte ??= {}).v ??= new Set()).add(PUBLIC_VERSION);
-}
-
-enable_legacy_mode_flag();
 
 /** @import { Effect, TemplateNode } from '#client' */
 
@@ -6210,9 +4865,6 @@ class BranchManager {
 			batch.oncommit(this.#commit);
 			batch.ondiscard(this.#discard);
 		} else {
-			if (hydrating) {
-				this.anchor = hydrate_node;
-			}
 
 			this.#commit(batch);
 		}
@@ -6237,9 +4889,6 @@ const CATCH = 2;
  * @returns {void}
  */
 function await_block(node, get_input, pending_fn, then_fn, catch_fn) {
-	if (hydrating) {
-		hydrate_next();
-	}
 
 	var runes = is_runes();
 
@@ -6254,16 +4903,6 @@ function await_block(node, get_input, pending_fn, then_fn, catch_fn) {
 		var input = get_input();
 
 		var destroyed = false;
-
-		/** Whether or not there was a hydration mismatch. Needs to be a `let` or else it isn't treeshaken out */
-		// @ts-ignore coercing `node` to a `Comment` causes TypeScript and Prettier to fight
-		let mismatch = hydrating && is_promise(input) === (node.data === HYDRATION_START_ELSE);
-
-		if (mismatch) {
-			// Hydration mismatch: remove everything inside the anchor and start fresh
-			set_hydrate_node(skip_nodes());
-			set_hydrating(false);
-		}
 
 		if (is_promise(input)) {
 			var restore = capture();
@@ -6321,9 +4960,7 @@ function await_block(node, get_input, pending_fn, then_fn, catch_fn) {
 				}
 			);
 
-			if (hydrating) {
-				branches.ensure(PENDING, pending_fn);
-			} else {
+			{
 				// Wait a microtask before checking if we should show the pending state as
 				// the promise might have resolved by then
 				queue_micro_task(() => {
@@ -6337,11 +4974,6 @@ function await_block(node, get_input, pending_fn, then_fn, catch_fn) {
 		} else {
 			internal_set(value, input);
 			branches.ensure(THEN, then_fn && ((target) => then_fn(target, value)));
-		}
-
-		if (mismatch) {
-			// continue in hydration mode
-			set_hydrating(true);
 		}
 
 		return () => {
@@ -6359,12 +4991,6 @@ function await_block(node, get_input, pending_fn, then_fn, catch_fn) {
  * @returns {void}
  */
 function if_block(node, fn, elseif = false) {
-	/** @type {TemplateNode | undefined} */
-	var marker;
-	if (hydrating) {
-		marker = hydrate_node;
-		hydrate_next();
-	}
 
 	var branches = new BranchManager(node);
 	var flags = elseif ? EFFECT_TRANSPARENT : 0;
@@ -6374,25 +5000,6 @@ function if_block(node, fn, elseif = false) {
 	 * @param {null | ((anchor: Node) => void)} fn
 	 */
 	function update_branch(key, fn) {
-		if (hydrating) {
-			var data = read_hydration_instruction(/** @type {TemplateNode} */ (marker));
-
-			// "[n" = branch n, "[-1" = else
-			if (key !== parseInt(data.substring(1))) {
-				// Hydration mismatch: remove everything inside the anchor and start fresh.
-				// This could happen with `{#if browser}...{/if}`, for example
-				var anchor = skip_nodes();
-
-				set_hydrate_node(anchor);
-				branches.anchor = anchor;
-
-				set_hydrating(false);
-				branches.ensure(key, fn);
-				set_hydrating(true);
-
-				return;
-			}
-		}
 
 		branches.ensure(key, fn);
 	}
@@ -6555,13 +5162,7 @@ function each(node, flags, get_collection, get_key, render_fn, fallback_fn = nul
 	if (is_controlled) {
 		var parent_node = /** @type {Element} */ (node);
 
-		anchor = hydrating
-			? set_hydrate_node(get_first_child(parent_node))
-			: parent_node.appendChild(create_text());
-	}
-
-	if (hydrating) {
-		hydrate_next();
+		anchor = parent_node.appendChild(create_text());
 	}
 
 	/** @type {Effect | null} */
@@ -6629,38 +5230,11 @@ function each(node, flags, get_collection, get_key, render_fn, fallback_fn = nul
 		array = /** @type {V[]} */ (get(each_array));
 		var length = array.length;
 
-		/** `true` if there was a hydration mismatch. Needs to be a `let` or else it isn't treeshaken out */
-		let mismatch = false;
-
-		if (hydrating) {
-			var is_else = read_hydration_instruction(anchor) === HYDRATION_START_ELSE;
-
-			if (is_else !== (length === 0)) {
-				// hydration mismatch — remove the server-rendered DOM and start over
-				anchor = skip_nodes();
-
-				set_hydrate_node(anchor);
-				set_hydrating(false);
-				mismatch = true;
-			}
-		}
-
 		var keys = new Set();
 		var batch = /** @type {Batch} */ (current_batch);
 		var defer = should_defer_append();
 
 		for (var index = 0; index < length; index += 1) {
-			if (
-				hydrating &&
-				hydrate_node.nodeType === COMMENT_NODE &&
-				/** @type {Comment} */ (hydrate_node).data === HYDRATION_END
-			) {
-				// The server rendered fewer items than expected,
-				// so break out and continue appending non-hydrated items
-				anchor = /** @type {Comment} */ (hydrate_node);
-				mismatch = true;
-				set_hydrating(false);
-			}
 
 			var value = array[index];
 			var key = get_key(value, index);
@@ -6713,11 +5287,6 @@ function each(node, flags, get_collection, get_key, render_fn, fallback_fn = nul
 			}
 		}
 
-		// remove excess nodes
-		if (hydrating && length > 0) {
-			set_hydrate_node(skip_nodes());
-		}
-
 		if (!first_run) {
 			pending.set(batch, keys);
 
@@ -6735,11 +5304,6 @@ function each(node, flags, get_collection, get_key, render_fn, fallback_fn = nul
 			}
 		}
 
-		if (mismatch) {
-			// continue in hydration mode
-			set_hydrating(true);
-		}
-
 		// When we mount the each block for the first time, the collection won't be
 		// connected to this effect as the effect hasn't finished running yet and its deps
 		// won't be assigned. However, it's possible that when reconciling the each block
@@ -6753,10 +5317,6 @@ function each(node, flags, get_collection, get_key, render_fn, fallback_fn = nul
 	var state = { effect, items, pending, outrogroups: null, fallback };
 
 	first_run = false;
-
-	if (hydrating) {
-		anchor = hydrate_node;
-	}
 }
 
 /**
@@ -7099,9 +5659,6 @@ function link(state, prev, next) {
  * @param {null | ((anchor: Comment) => void)} fallback_fn
  */
 function slot(anchor, $$props, name, slot_props, fallback_fn) {
-	if (hydrating) {
-		hydrate_next();
-	}
 
 	var slot_fn = $$props.$$slots?.[name];
 	// Interop: Can use snippets to fill slots
@@ -7379,13 +5936,12 @@ function set_class(dom, is_html, value, hash, prev_classes, next_classes) {
 	var prev = /** @type {any} */ (dom)[CLASS_CACHE];
 
 	if (
-		hydrating ||
 		prev !== value ||
 		prev === undefined // for edge case of `class={undefined}`
 	) {
 		var next_class_name = to_class(value, hash, next_classes);
 
-		if (!hydrating || next_class_name !== dom.getAttribute('class')) {
+		{
 			// Removing the attribute when the value is only an empty string causes
 			// performance issues vs simply making the className an empty string. So
 			// we should only remove the class if the value is nullish
@@ -7442,10 +5998,10 @@ function update_styles(dom, prev = {}, next, priority) {
 function set_style(dom, value, prev_styles, next_styles) {
 	var prev = /** @type {any} */ (dom)[STYLE_CACHE];
 
-	if (hydrating || prev !== value) {
+	if (prev !== value) {
 		var next_style_attr = to_style(value, next_styles);
 
-		if (!hydrating || next_style_attr !== dom.getAttribute('style')) {
+		{
 			if (next_style_attr == null) {
 				dom.removeAttribute('style');
 			} else {
@@ -7555,49 +6111,9 @@ const STYLE = Symbol('style');
 
 const IS_CUSTOM_ELEMENT = Symbol('is custom element');
 const IS_HTML = Symbol('is html');
-
-const LINK_TAG = IS_XHTML ? 'link' : 'LINK';
 const INPUT_TAG = IS_XHTML ? 'input' : 'INPUT';
 const OPTION_TAG = IS_XHTML ? 'option' : 'OPTION';
 const SELECT_TAG = IS_XHTML ? 'select' : 'SELECT';
-
-/**
- * The value/checked attribute in the template actually corresponds to the defaultValue property, so we need
- * to remove it upon hydration to avoid a bug when someone resets the form value.
- * @param {HTMLInputElement} input
- * @returns {void}
- */
-function remove_input_defaults(input) {
-	if (!hydrating) return;
-
-	var already_removed = false;
-
-	// We try and remove the default attributes later, rather than sync during hydration.
-	// Doing it sync during hydration has a negative impact on performance, but deferring the
-	// work in an idle task alleviates this greatly. If a form reset event comes in before
-	// the idle callback, then we ensure the input defaults are cleared just before.
-	var remove_defaults = () => {
-		if (already_removed) return;
-		already_removed = true;
-
-		// Remove the attributes but preserve the values
-		if (input.hasAttribute('value')) {
-			var value = input.value;
-			set_attribute(input, 'value', null);
-			input.value = value;
-		}
-
-		if (input.hasAttribute('checked')) {
-			var checked = input.checked;
-			set_attribute(input, 'checked', null);
-			input.checked = checked;
-		}
-	};
-
-	/** @type {any} */ (input)[FORM_RESET_HANDLER] = remove_defaults;
-	queue_micro_task(remove_defaults);
-	add_form_reset_listener();
-}
 
 /**
  * Sets the `selected` attribute on an `option` element.
@@ -7626,23 +6142,6 @@ function set_selected(element, selected) {
  */
 function set_attribute(element, attribute, value, skip_warning) {
 	var attributes = get_attributes(element);
-
-	if (hydrating) {
-		attributes[attribute] = element.getAttribute(attribute);
-
-		if (
-			attribute === 'src' ||
-			attribute === 'srcset' ||
-			(attribute === 'href' && element.nodeName === LINK_TAG)
-		) {
-
-			// If we reset these attributes, they would result in another network request, which we want to avoid.
-			// We assume they are the same between client and server as checking if they are equal is expensive
-			// (we can't just compare the strings as they can be different between client and server but result in the
-			// same url, so we would need to create hidden anchor elements to compare them)
-			return;
-		}
-	}
 
 	if (attributes[attribute] === (attributes[attribute] = value)) return;
 
@@ -7679,26 +6178,11 @@ function set_attributes(
 	should_remove_defaults = false,
 	skip_warning = false
 ) {
-	if (hydrating && should_remove_defaults && element.nodeName === INPUT_TAG) {
-		var input = /** @type {HTMLInputElement} */ (element);
-		var attribute = input.type === 'checkbox' ? 'defaultChecked' : 'defaultValue';
-
-		if (!(attribute in next)) {
-			remove_input_defaults(input);
-		}
-	}
 
 	var attributes = get_attributes(element);
 
 	var is_custom_element = attributes[IS_CUSTOM_ELEMENT];
 	var preserve_attribute_case = !attributes[IS_HTML];
-
-	// If we're hydrating but the custom element is from Svelte, and it already scaffolded,
-	// then it might run block logic in hydration mode, which we have to prevent.
-	let is_hydrating_custom_element = hydrating && is_custom_element;
-	if (is_hydrating_custom_element) {
-		set_hydrating(false);
-	}
 
 	var current = prev || {};
 	var is_option_element = element.nodeName === OPTION_TAG;
@@ -7871,10 +6355,6 @@ function set_attributes(
 				set_attribute(element, name, value);
 			}
 		}
-	}
-
-	if (is_hydrating_custom_element) {
-		set_hydrating(true);
 	}
 
 	return current;
@@ -8103,33 +6583,6 @@ function observe_all(context, props) {
 	}
 
 	props();
-}
-
-/**
- * Used to simulate `$on` on a component instance when `compatibility.componentApi === 4`
- * @param {Record<string, any>} $$props
- * @param {string} event_name
- * @param {Function} event_callback
- */
-function add_legacy_event_listener($$props, event_name, event_callback) {
-	$$props.$$events ||= {};
-	$$props.$$events[event_name] ||= [];
-	$$props.$$events[event_name].push(event_callback);
-}
-
-/**
- * Used to simulate `$set` on a component instance when `compatibility.componentApi === 4`.
- * Needs component accessors so that it can call the setter of the prop. Therefore doesn't
- * work for updating props in `$$props` or `$$restProps`.
- * @this {Record<string, any>}
- * @param {Record<string, any>} $$new_props
- */
-function update_legacy_props($$new_props) {
-	for (var key in $$new_props) {
-		if (key in this) {
-			this[key] = $$new_props[key];
-		}
-	}
 }
 
 /** @import { Derived, Effect, Source } from './types.js' */
@@ -8881,46 +7334,11 @@ const $$css$5 = {
 };
 
 function Dot($$anchor, $$props) {
-	if (new.target) return createClassComponent({ component: Dot, ...$$anchor });
-
-	push($$props, false);
 	append_styles$1($$anchor, $$css$5);
 
-	let className = prop($$props, 'className', 12, "");
-	let isFilled = prop($$props, 'isFilled', 12);
-	let isActive = prop($$props, 'isActive', 12);
-
-	var $$exports = {
-		get className() {
-			return className();
-		},
-
-		set className($$value) {
-			className($$value);
-			flushSync();
-		},
-
-		get isFilled() {
-			return isFilled();
-		},
-
-		set isFilled($$value) {
-			isFilled($$value);
-			flushSync();
-		},
-
-		get isActive() {
-			return isActive();
-		},
-
-		set isActive($$value) {
-			isActive($$value);
-			flushSync();
-		},
-		$set: update_legacy_props,
-		$on: ($$event_name, $$event_cb) => add_legacy_event_listener($$props, $$event_name, $$event_cb)
-	};
-
+	let className = prop($$props, 'className', 8, "");
+	let isFilled = prop($$props, 'isFilled', 8);
+	let isActive = prop($$props, 'isActive', 8);
 	var fragment = comment();
 	var node = first_child(fragment);
 
@@ -8947,30 +7365,10 @@ function Dot($$anchor, $$props) {
 	}
 
 	append($$anchor, fragment);
-
-	return pop($$exports);
 }
 
 function MetadataResolver($$anchor, $$props) {
-	if (new.target) return createClassComponent({ component: MetadataResolver, ...$$anchor });
-
-	push($$props, false);
-
-	let metadata = prop($$props, 'metadata', 13);
-
-	var $$exports = {
-		get metadata() {
-			return metadata();
-		},
-
-		set metadata($$value) {
-			metadata($$value);
-			flushSync();
-		},
-		$set: update_legacy_props,
-		$on: ($$event_name, $$event_cb) => add_legacy_event_listener($$props, $$event_name, $$event_cb)
-	};
-
+	let metadata = prop($$props, 'metadata', 9);
 	var fragment = comment();
 	var node = first_child(fragment);
 
@@ -9013,8 +7411,6 @@ function MetadataResolver($$anchor, $$props) {
 	}
 
 	append($$anchor, fragment);
-
-	return pop($$exports);
 }
 
 function isMacOS() {
@@ -9064,100 +7460,22 @@ const $$css$4 = {
 };
 
 function Day($$anchor, $$props) {
-	if (new.target) return createClassComponent({ component: Day, ...$$anchor });
-
 	push($$props, false);
 	append_styles$1($$anchor, $$css$4);
 
 	// Properties
-	let date = prop($$props, 'date', 13);
+	let date = prop($$props, 'date', 9);
 
-	let metadata = prop($$props, 'metadata', 13);
-	let onHover = prop($$props, 'onHover', 13);
-	let onClick = prop($$props, 'onClick', 13);
-	let onContextMenu = prop($$props, 'onContextMenu', 13);
+	let metadata = prop($$props, 'metadata', 9);
+	let onHover = prop($$props, 'onHover', 9);
+	let onClick = prop($$props, 'onClick', 9);
+	let onContextMenu = prop($$props, 'onContextMenu', 9);
 
 	// Global state
-	let today = prop($$props, 'today', 13);
+	let today = prop($$props, 'today', 9);
 
-	let displayedMonth = prop($$props, 'displayedMonth', 13, null);
-	let selectedId = prop($$props, 'selectedId', 13, null);
-
-	var $$exports = {
-		get date() {
-			return date();
-		},
-
-		set date($$value) {
-			date($$value);
-			flushSync();
-		},
-
-		get metadata() {
-			return metadata();
-		},
-
-		set metadata($$value) {
-			metadata($$value);
-			flushSync();
-		},
-
-		get onHover() {
-			return onHover();
-		},
-
-		set onHover($$value) {
-			onHover($$value);
-			flushSync();
-		},
-
-		get onClick() {
-			return onClick();
-		},
-
-		set onClick($$value) {
-			onClick($$value);
-			flushSync();
-		},
-
-		get onContextMenu() {
-			return onContextMenu();
-		},
-
-		set onContextMenu($$value) {
-			onContextMenu($$value);
-			flushSync();
-		},
-
-		get today() {
-			return today();
-		},
-
-		set today($$value) {
-			today($$value);
-			flushSync();
-		},
-
-		get displayedMonth() {
-			return displayedMonth();
-		},
-
-		set displayedMonth($$value) {
-			displayedMonth($$value);
-			flushSync();
-		},
-
-		get selectedId() {
-			return selectedId();
-		},
-
-		set selectedId($$value) {
-			selectedId($$value);
-			flushSync();
-		},
-		$set: update_legacy_props,
-		$on: ($$event_name, $$event_cb) => add_legacy_event_listener($$props, $$event_name, $$event_cb)
-	};
+	let displayedMonth = prop($$props, 'displayedMonth', 9, null);
+	let selectedId = prop($$props, 'selectedId', 9, null);
 
 	init(true);
 
@@ -9214,9 +7532,6 @@ function Day($$anchor, $$props) {
 					}
 				);
 
-				reset(div_1);
-				reset(div);
-
 				template_effect(($0) => set_text(text, `${$0 ?? ''} `), [
 					() => (
 						deep_read_state(date()),
@@ -9240,11 +7555,8 @@ function Day($$anchor, $$props) {
 			}
 		}
 	});
-
-	reset(td);
 	append($$anchor, td);
-
-	return pop($$exports);
+	pop();
 }
 
 var root$3 = from_html(`<button type="button"><svg focusable="false" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512" class="svelte-wrk2fw"><path fill="currentColor" d="M34.52 239.03L228.87 44.69c9.37-9.37 24.57-9.37 33.94 0l22.67 22.67c9.36 9.36 9.37 24.52.04 33.9L131.49 256l154.02 154.75c9.34 9.38 9.32 24.54-.04 33.9l-22.67 22.67c-9.37 9.37-24.57 9.37-33.94 0L34.52 272.97c-9.37-9.37-9.37-24.57 0-33.94z"></path></svg></button>`);
@@ -9255,48 +7567,14 @@ const $$css$3 = {
 };
 
 function Arrow($$anchor, $$props) {
-	if (new.target) return createClassComponent({ component: Arrow, ...$$anchor });
-
-	push($$props, false);
 	append_styles$1($$anchor, $$css$3);
 
-	let onClick = prop($$props, 'onClick', 12);
-	let tooltip = prop($$props, 'tooltip', 12);
-	let direction = prop($$props, 'direction', 12);
+	let onClick = prop($$props, 'onClick', 8);
+	let tooltip = prop($$props, 'tooltip', 8);
+	let direction = prop($$props, 'direction', 8);
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	let isMobile = window.app.isMobile;
-
-	var $$exports = {
-		get onClick() {
-			return onClick();
-		},
-
-		set onClick($$value) {
-			onClick($$value);
-			flushSync();
-		},
-
-		get tooltip() {
-			return tooltip();
-		},
-
-		set tooltip($$value) {
-			tooltip($$value);
-			flushSync();
-		},
-
-		get direction() {
-			return direction();
-		},
-
-		set direction($$value) {
-			direction($$value);
-			flushSync();
-		},
-		$set: update_legacy_props,
-		$on: ($$event_name, $$event_cb) => add_legacy_event_listener($$props, $$event_name, $$event_cb)
-	};
 
 	var button = root$3();
 	let classes;
@@ -9311,8 +7589,6 @@ function Arrow($$anchor, $$props) {
 	});
 
 	append($$anchor, button);
-
-	return pop($$exports);
 }
 
 var root$2 = from_html(`<div><button class="title svelte-x5k1ew" type="button" aria-label="Go to current month"><span class="month svelte-x5k1ew"> </span> <span class="year svelte-x5k1ew"> </span></button> <div class="right-nav svelte-x5k1ew"><!> <button type="button"> </button> <!></div></div>`);
@@ -9323,18 +7599,16 @@ const $$css$2 = {
 };
 
 function Nav($$anchor, $$props) {
-	if (new.target) return createClassComponent({ component: Nav, ...$$anchor });
-
 	push($$props, false);
 	append_styles$1($$anchor, $$css$2);
 
-	let displayedMonth = prop($$props, 'displayedMonth', 12);
-	let today = prop($$props, 'today', 12);
-	let selectedId = prop($$props, 'selectedId', 12);
-	let resetDisplayedMonth = prop($$props, 'resetDisplayedMonth', 12);
-	let incrementDisplayedMonth = prop($$props, 'incrementDisplayedMonth', 12);
-	let decrementDisplayedMonth = prop($$props, 'decrementDisplayedMonth', 12);
-	let onClickToday = prop($$props, 'onClickToday', 12);
+	let displayedMonth = prop($$props, 'displayedMonth', 8);
+	let today = prop($$props, 'today', 8);
+	let selectedId = prop($$props, 'selectedId', 8);
+	let resetDisplayedMonth = prop($$props, 'resetDisplayedMonth', 8);
+	let incrementDisplayedMonth = prop($$props, 'incrementDisplayedMonth', 8);
+	let decrementDisplayedMonth = prop($$props, 'decrementDisplayedMonth', 8);
+	let onClickToday = prop($$props, 'onClickToday', 8);
 
 	// Get the word 'Today' but localized to the current language
 	const todayDisplayStr = today().calendar().split(/\d|\s/)[0];
@@ -9342,88 +7616,16 @@ function Nav($$anchor, $$props) {
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	let isMobile = window.app.isMobile;
 
-	var $$exports = {
-		get displayedMonth() {
-			return displayedMonth();
-		},
-
-		set displayedMonth($$value) {
-			displayedMonth($$value);
-			flushSync();
-		},
-
-		get today() {
-			return today();
-		},
-
-		set today($$value) {
-			today($$value);
-			flushSync();
-		},
-
-		get selectedId() {
-			return selectedId();
-		},
-
-		set selectedId($$value) {
-			selectedId($$value);
-			flushSync();
-		},
-
-		get resetDisplayedMonth() {
-			return resetDisplayedMonth();
-		},
-
-		set resetDisplayedMonth($$value) {
-			resetDisplayedMonth($$value);
-			flushSync();
-		},
-
-		get incrementDisplayedMonth() {
-			return incrementDisplayedMonth();
-		},
-
-		set incrementDisplayedMonth($$value) {
-			incrementDisplayedMonth($$value);
-			flushSync();
-		},
-
-		get decrementDisplayedMonth() {
-			return decrementDisplayedMonth();
-		},
-
-		set decrementDisplayedMonth($$value) {
-			decrementDisplayedMonth($$value);
-			flushSync();
-		},
-
-		get onClickToday() {
-			return onClickToday();
-		},
-
-		set onClickToday($$value) {
-			onClickToday($$value);
-			flushSync();
-		},
-		$set: update_legacy_props,
-		$on: ($$event_name, $$event_cb) => add_legacy_event_listener($$props, $$event_name, $$event_cb)
-	};
-
 	init();
 
 	var div = root$2();
 	let classes;
 	var button = child(div);
 	var span = child(button);
-	var text = child(span, true);
-
-	reset(span);
+	var text = child(span);
 
 	var span_1 = sibling(span, 2);
-	var text_1 = child(span_1, true);
-
-	reset(span_1);
-	reset(button);
+	var text_1 = child(span_1);
 
 	var div_1 = sibling(button, 2);
 	var node = child(div_1);
@@ -9438,9 +7640,7 @@ function Nav($$anchor, $$props) {
 
 	var button_1 = sibling(node, 2);
 	let classes_1;
-	var text_2 = child(button_1, true);
-
-	reset(button_1);
+	var text_2 = child(button_1);
 
 	var node_1 = sibling(button_1, 2);
 
@@ -9451,9 +7651,6 @@ function Nav($$anchor, $$props) {
 		},
 		tooltip: 'Next Month'
 	});
-
-	reset(div_1);
-	reset(div);
 
 	template_effect(
 		($0, $1, $2) => {
@@ -9486,8 +7683,7 @@ function Nav($$anchor, $$props) {
 	});
 
 	append($$anchor, div);
-
-	return pop($$exports);
+	pop();
 }
 
 var root$1 = from_html(`<button type="button"> <div class="dot-container svelte-131chnd"></div></button>`);
@@ -9499,25 +7695,23 @@ const $$css$1 = {
 };
 
 function WeekNum($$anchor, $$props) {
-	if (new.target) return createClassComponent({ component: WeekNum, ...$$anchor });
-
 	push($$props, false);
 	append_styles$1($$anchor, $$css$1);
 
 	// Properties
-	let weekNum = prop($$props, 'weekNum', 13);
+	let weekNum = prop($$props, 'weekNum', 9);
 
-	let days = prop($$props, 'days', 13);
-	let metadata = prop($$props, 'metadata', 13);
+	let days = prop($$props, 'days', 9);
+	let metadata = prop($$props, 'metadata', 9);
 
 	// Event handlers
-	let onHover = prop($$props, 'onHover', 13);
+	let onHover = prop($$props, 'onHover', 9);
 
-	let onClick = prop($$props, 'onClick', 13);
-	let onContextMenu = prop($$props, 'onContextMenu', 13);
+	let onClick = prop($$props, 'onClick', 9);
+	let onContextMenu = prop($$props, 'onContextMenu', 9);
 
 	// Global state;
-	let selectedId = prop($$props, 'selectedId', 13, null);
+	let selectedId = prop($$props, 'selectedId', 9, null);
 
 	let startOfWeek = mutable_source(void 0, true);
 
@@ -9526,74 +7720,6 @@ function WeekNum($$anchor, $$props) {
 	});
 
 	legacy_pre_effect_reset();
-
-	var $$exports = {
-		get weekNum() {
-			return weekNum();
-		},
-
-		set weekNum($$value) {
-			weekNum($$value);
-			flushSync();
-		},
-
-		get days() {
-			return days();
-		},
-
-		set days($$value) {
-			days($$value);
-			flushSync();
-		},
-
-		get metadata() {
-			return metadata();
-		},
-
-		set metadata($$value) {
-			metadata($$value);
-			flushSync();
-		},
-
-		get onHover() {
-			return onHover();
-		},
-
-		set onHover($$value) {
-			onHover($$value);
-			flushSync();
-		},
-
-		get onClick() {
-			return onClick();
-		},
-
-		set onClick($$value) {
-			onClick($$value);
-			flushSync();
-		},
-
-		get onContextMenu() {
-			return onContextMenu();
-		},
-
-		set onContextMenu($$value) {
-			onContextMenu($$value);
-			flushSync();
-		},
-
-		get selectedId() {
-			return selectedId();
-		},
-
-		set selectedId($$value) {
-			selectedId($$value);
-			flushSync();
-		},
-		$set: update_legacy_props,
-		$on: ($$event_name, $$event_cb) => add_legacy_event_listener($$props, $$event_name, $$event_cb)
-	};
-
 	init(true);
 
 	var td = root_1$1();
@@ -9625,9 +7751,6 @@ function WeekNum($$anchor, $$props) {
 					}
 				);
 
-				reset(div);
-				reset(button);
-
 				template_effect(
 					($0, $1) => {
 						classes = set_class(button, 1, $0, 'svelte-131chnd', classes, $1);
@@ -9658,11 +7781,8 @@ function WeekNum($$anchor, $$props) {
 			}
 		}
 	});
-
-	reset(td);
 	append($$anchor, td);
-
-	return pop($$exports);
+	pop();
 }
 
 async function metadataReducer(promisedMetadata) {
@@ -9704,33 +7824,31 @@ const $$css = {
 };
 
 function Calendar($$anchor, $$props) {
-	if (new.target) return createClassComponent({ component: Calendar, ...$$anchor });
-
 	push($$props, false);
 	append_styles$1($$anchor, $$css);
 
 	// Localization
-	let localeData = prop($$props, 'localeData', 13);
+	let localeData = prop($$props, 'localeData', 9);
 
 	// Settings
-	let showWeekNums = prop($$props, 'showWeekNums', 13, false);
+	let showWeekNums = prop($$props, 'showWeekNums', 9, false);
 
 	// Event Handlers
-	let onHoverDay = prop($$props, 'onHoverDay', 13);
+	let onHoverDay = prop($$props, 'onHoverDay', 9);
 
-	let onHoverWeek = prop($$props, 'onHoverWeek', 13);
-	let onContextMenuDay = prop($$props, 'onContextMenuDay', 13);
-	let onContextMenuWeek = prop($$props, 'onContextMenuWeek', 13);
-	let onClickDay = prop($$props, 'onClickDay', 13);
-	let onClickWeek = prop($$props, 'onClickWeek', 13);
+	let onHoverWeek = prop($$props, 'onHoverWeek', 9);
+	let onContextMenuDay = prop($$props, 'onContextMenuDay', 9);
+	let onContextMenuWeek = prop($$props, 'onContextMenuWeek', 9);
+	let onClickDay = prop($$props, 'onClickDay', 9);
+	let onClickWeek = prop($$props, 'onClickWeek', 9);
 
 	// External sources (All optional)
-	let sources = prop($$props, 'sources', 29, () => []);
+	let sources = prop($$props, 'sources', 25, () => []);
 
-	let selectedId = prop($$props, 'selectedId', 13);
+	let selectedId = prop($$props, 'selectedId', 9);
 
 	// Override-able local state
-	let today = prop($$props, 'today', 29, () => window.moment());
+	let today = prop($$props, 'today', 25, () => window.moment());
 
 	let displayedMonth = prop($$props, 'displayedMonth', 29, today);
 	let month = mutable_source(void 0, true);
@@ -9786,116 +7904,7 @@ function Calendar($$anchor, $$props) {
 		incrementDisplayedMonth,
 		decrementDisplayedMonth,
 		resetDisplayedMonth,
-		goToToday,
-		get localeData() {
-			return localeData();
-		},
-
-		set localeData($$value) {
-			localeData($$value);
-			flushSync();
-		},
-
-		get showWeekNums() {
-			return showWeekNums();
-		},
-
-		set showWeekNums($$value) {
-			showWeekNums($$value);
-			flushSync();
-		},
-
-		get onHoverDay() {
-			return onHoverDay();
-		},
-
-		set onHoverDay($$value) {
-			onHoverDay($$value);
-			flushSync();
-		},
-
-		get onHoverWeek() {
-			return onHoverWeek();
-		},
-
-		set onHoverWeek($$value) {
-			onHoverWeek($$value);
-			flushSync();
-		},
-
-		get onContextMenuDay() {
-			return onContextMenuDay();
-		},
-
-		set onContextMenuDay($$value) {
-			onContextMenuDay($$value);
-			flushSync();
-		},
-
-		get onContextMenuWeek() {
-			return onContextMenuWeek();
-		},
-
-		set onContextMenuWeek($$value) {
-			onContextMenuWeek($$value);
-			flushSync();
-		},
-
-		get onClickDay() {
-			return onClickDay();
-		},
-
-		set onClickDay($$value) {
-			onClickDay($$value);
-			flushSync();
-		},
-
-		get onClickWeek() {
-			return onClickWeek();
-		},
-
-		set onClickWeek($$value) {
-			onClickWeek($$value);
-			flushSync();
-		},
-
-		get sources() {
-			return sources();
-		},
-
-		set sources($$value) {
-			sources($$value);
-			flushSync();
-		},
-
-		get selectedId() {
-			return selectedId();
-		},
-
-		set selectedId($$value) {
-			selectedId($$value);
-			flushSync();
-		},
-
-		get today() {
-			return today();
-		},
-
-		set today($$value) {
-			today($$value);
-			flushSync();
-		},
-
-		get displayedMonth() {
-			return displayedMonth();
-		},
-
-		set displayedMonth($$value) {
-			displayedMonth($$value);
-			flushSync();
-		},
-		$set: update_legacy_props,
-		$on: ($$event_name, $$event_cb) => add_legacy_event_listener($$props, $$event_name, $$event_cb)
+		goToToday
 	};
 
 	init(true);
@@ -9948,8 +7957,6 @@ function Calendar($$anchor, $$props) {
 		append($$anchor, col_1);
 	});
 
-	reset(colgroup);
-
 	var thead = sibling(colgroup);
 	var tr = child(thead);
 	var node_3 = child(tr);
@@ -9970,15 +7977,10 @@ function Calendar($$anchor, $$props) {
 
 	each(node_4, 1, () => get(daysOfWeek), index, ($$anchor, dayOfWeek) => {
 		var th_1 = root_2();
-		var text = child(th_1, true);
-
-		reset(th_1);
+		var text = child(th_1);
 		template_effect(() => set_text(text, get(dayOfWeek)));
 		append($$anchor, th_1);
 	});
-
-	reset(tr);
-	reset(thead);
 
 	var tbody = sibling(thead);
 
@@ -10073,14 +8075,8 @@ function Calendar($$anchor, $$props) {
 				});
 			}
 		});
-
-		reset(tr_1);
 		append($$anchor, tr_1);
 	});
-
-	reset(tbody);
-	reset(table);
-	reset(div);
 	template_effect(() => classes = set_class(div, 1, 'container svelte-mn35kr', null, classes, { 'is-mobile': isMobile }));
 	append($$anchor, div);
 	bind_prop($$props, 'incrementDisplayedMonth', incrementDisplayedMonth);

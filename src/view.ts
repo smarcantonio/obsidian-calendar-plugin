@@ -12,6 +12,7 @@ import {
   Calendar as CalendarBase,
   configureGlobalMomentLocale,
 } from "obsidian-calendar-ui";
+import { mount, unmount } from "svelte";
 import { get } from "svelte/store";
 
 import { TRIGGER_ON_OPEN, VIEW_TYPE_CALENDAR } from "src/constants";
@@ -28,13 +29,16 @@ import {
   wordCountSource,
 } from "./ui/sources";
 
+type CalendarRuntimeInstance = {
+  today?: Moment;
+  localeData?: unknown;
+  showWeekNums?: boolean;
+  selectedId?: string | null;
+  displayedMonth?: Moment;
+};
+
 export default class CalendarView extends ItemView {
-  private calendar:
-    | {
-        $set: (props: Record<string, unknown>) => void;
-        $destroy: () => void;
-      }
-    | null;
+  private calendar: (CalendarRuntimeInstance & object) | null;
   private heartbeat: ReturnType<typeof setInterval> | null;
   private settings: ISettings;
 
@@ -111,7 +115,7 @@ export default class CalendarView extends ItemView {
     }
 
     if (this.calendar) {
-      this.calendar.$destroy();
+      unmount(this.calendar as object);
       this.calendar = null;
     }
     return Promise.resolve();
@@ -130,6 +134,9 @@ export default class CalendarView extends ItemView {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const contentEl = (this as any).contentEl as HTMLElement | undefined;
+    if (!contentEl) {
+      return;
+    }
 
     configureGlobalMomentLocale(this.settings.localeOverride, this.settings.weekStart);
     dailyNotes.reindex();
@@ -139,7 +146,7 @@ export default class CalendarView extends ItemView {
     let today = getToday();
 
     try {
-      this.calendar = new CalendarBase({
+      this.calendar = mount(CalendarBase as never, {
         target: contentEl,
         props: {
           today,
@@ -154,7 +161,7 @@ export default class CalendarView extends ItemView {
           onContextMenuWeek: this.onContextMenuWeek,
           sources,
         },
-      });
+      }) as unknown as CalendarRuntimeInstance & object;
 
       this.heartbeat = setInterval(() => {
         const previousToday = today;
@@ -164,13 +171,13 @@ export default class CalendarView extends ItemView {
           ? false
           : true;
 
-        this.calendar?.$set({
-          today,
-          localeData: today.localeData(),
-          ...(shouldKeepCurrentMonthVisible
-            ? { displayedMonth: today }
-            : {}),
-        });
+        if (this.calendar) {
+          this.calendar.today = today;
+          this.calendar.localeData = today.localeData();
+          if (shouldKeepCurrentMonthVisible) {
+            this.calendar.displayedMonth = today;
+          }
+        }
 
         const sameDay = previousToday?.isSame?.(today, "day") ?? false;
         if (!sameDay) {
@@ -314,12 +321,10 @@ export default class CalendarView extends ItemView {
     }
 
     const now = window.moment();
-    this.calendar.$set({
-      today: now,
-      localeData: now.localeData(),
-      showWeekNums: this.settings.showWeeklyNote,
-      selectedId: get(activeFile),
-    });
+    this.calendar.today = now;
+    this.calendar.localeData = now.localeData();
+    this.calendar.showWeekNums = this.settings.showWeeklyNote;
+    this.calendar.selectedId = get(activeFile);
   }
 
   public revealActiveNote(): void {
@@ -330,7 +335,7 @@ export default class CalendarView extends ItemView {
       // Check to see if the active note is a daily-note
       let date = getDateFromFile(activeLeaf.view.file, "day");
       if (date) {
-        this.calendar.$set({ displayedMonth: date });
+        this.calendar.displayedMonth = date;
         return;
       }
 
@@ -338,7 +343,7 @@ export default class CalendarView extends ItemView {
       const { format } = getWeeklyNoteSettings();
       date = moment(activeLeaf.view.file.basename, format, true);
       if (date.isValid()) {
-        this.calendar.$set({ displayedMonth: date });
+        this.calendar.displayedMonth = date;
         return;
       }
     }
