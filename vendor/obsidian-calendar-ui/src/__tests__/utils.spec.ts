@@ -2,6 +2,7 @@ import moment from "moment";
 
 import mockApp from "../testUtils/mockApp";
 import { getMonth } from "../utils";
+import type { IWeek } from "../types";
 
 jest.mock("obsidian");
 
@@ -22,7 +23,7 @@ describe("getMonth", () => {
       );
 
       expect(
-        monthData.map((week) => week.days.map((day) => day.date()))
+        monthData.map((week: IWeek) => week.days.map((day) => day.date()))
       ).toEqual([
         [29, 30, 31, 1, 2, 3, 4],
         [5, 6, 7, 8, 9, 10, 11],
@@ -43,7 +44,7 @@ describe("getMonth", () => {
       );
 
       expect(
-        monthData.map((week) => week.days.map((day) => day.date()))
+        monthData.map((week: IWeek) => week.days.map((day) => day.date()))
       ).toEqual([
         [30, 31, 1, 2, 3, 4, 5],
         [6, 7, 8, 9, 10, 11, 12],
@@ -66,7 +67,7 @@ describe("getMonth", () => {
       );
 
       expect(
-        monthData.map((week) => week.days.map((day) => day.date()))
+        monthData.map((week: IWeek) => week.days.map((day) => day.date()))
       ).toEqual([
         [26, 27, 28, 29, 30, 31, 1],
         [2, 3, 4, 5, 6, 7, 8],
@@ -87,7 +88,7 @@ describe("getMonth", () => {
       );
 
       expect(
-        monthData.map((week) => week.days.map((day) => day.date()))
+        monthData.map((week: IWeek) => week.days.map((day) => day.date()))
       ).toEqual([
         [27, 28, 29, 30, 31, 1, 2],
         [3, 4, 5, 6, 7, 8, 9],

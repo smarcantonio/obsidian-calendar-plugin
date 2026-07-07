@@ -2,6 +2,7 @@
   "name": "obsidian-calendar-ui",
   "version": "0.3.12-local.1",
   "description": "Local fork of obsidian-calendar-ui to avoid vulnerable nested dependencies",
+  "type": "module",
   "source": "src/index.ts",
   "main": "index.js",
   "module": "index.mjs",
