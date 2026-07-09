@@ -1,15 +1,20 @@
-<svelte:options immutable />
-
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import type { IDayMetadata } from "../types";
 
-  export let metadata: Promise<IDayMetadata> | null;
+  let {
+    metadata,
+    children,
+  }: {
+    metadata: Promise<IDayMetadata> | null;
+    children: Snippet<[IDayMetadata | null]>;
+  } = $props();
 </script>
 
 {#if metadata}
   {#await metadata then resolvedMeta}
-    <slot metadata="{resolvedMeta}" />
+    {@render children(resolvedMeta)}
   {/await}
 {:else}
-  <slot metadata="{null}" />
+  {@render children(null)}
 {/if}

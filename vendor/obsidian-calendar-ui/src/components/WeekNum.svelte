@@ -33,23 +33,25 @@
 </script>
 
 <td>
-  <MetadataResolver {metadata} let:metadata>
-    <button
-      type="button"
-      class={`week-num ${metadata.classes.join(" ")}`}
-      class:active={selectedId === getDateUID(days[0], 'week')}
-      onclick={onClick && ((e) => onClick(startOfWeek, isMetaPressed(e)))}
-      oncontextmenu={onContextMenu && ((e) => onContextMenu(days[0], e))}
-      onpointerover={onHover &&
-        ((e) => onHover(startOfWeek, e.target, isMetaPressed(e)))}
-    >
-      {weekNum}
-      <div class="dot-container">
-        {#each metadata.dots as dot}
-          <Dot {...dot} />
-        {/each}
-      </div>
-    </button>
+  <MetadataResolver {metadata}>
+    {#snippet children(metadata)}
+      <button
+        type="button"
+        class={`week-num ${metadata.classes.join(" ")}`}
+        class:active={selectedId === getDateUID(days[0], 'week')}
+        onclick={onClick && ((e) => onClick(startOfWeek, isMetaPressed(e)))}
+        oncontextmenu={onContextMenu && ((e) => onContextMenu(days[0], e))}
+        onpointerover={onHover &&
+          ((e) => onHover(startOfWeek, e.target, isMetaPressed(e)))}
+      >
+        {weekNum}
+        <div class="dot-container">
+          {#each metadata.dots as dot}
+            <Dot {...dot} />
+          {/each}
+        </div>
+      </button>
+    {/snippet}
   </MetadataResolver>
 </td>
 

@@ -20,4 +20,21 @@ describe("calendar component source contracts", () => {
     expect(source).toContain("selectedId === getDateUID(days[0], 'week')");
     expect(source).toContain("onClick(startOfWeek, isMetaPressed(e))");
   });
+
+  it("uses modern props/event syntax in the remaining helper components", () => {
+    const arrow = readComponent("Arrow.svelte");
+    const dot = readComponent("Dot.svelte");
+    const metadataResolver = readComponent("MetadataResolver.svelte");
+
+    expect(arrow).not.toContain("export let");
+    expect(arrow).not.toContain("on:click");
+
+    expect(dot).not.toContain("export let");
+    expect(dot).not.toContain('class="{`');
+
+    expect(metadataResolver).not.toContain("<svelte:options immutable />");
+    expect(metadataResolver).not.toContain("export let");
+    expect(metadataResolver).toContain("{@render children(resolvedMeta)}");
+    expect(metadataResolver).toContain("{@render children(null)}");
+  });
 });

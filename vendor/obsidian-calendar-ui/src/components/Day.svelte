@@ -33,25 +33,27 @@
 </script>
 
 <td>
-  <MetadataResolver {metadata} let:metadata>
-    <div
-      class={`day ${metadata.classes.join(" ")}`}
-      class:active={selectedId === getDateUID(date, 'day')}
-      class:adjacent-month={!date.isSame(displayedMonth, 'month')}
-      class:today={date.isSame(today, 'day')}
-      onclick={onClick && ((e) => onClick(date, isMetaPressed(e)))}
-      oncontextmenu={onContextMenu && ((e) => onContextMenu(date, e))}
-      onpointerover={onHover &&
-        ((e) => onHover(date, e.target, isMetaPressed(e)))}
-      {...metadata.dataAttributes || {}}
-    >
-      {date.format("D")}
-      <div class="dot-container">
-        {#each metadata.dots as dot}
-          <Dot {...dot} />
-        {/each}
+  <MetadataResolver {metadata}>
+    {#snippet children(metadata)}
+      <div
+        class={`day ${metadata.classes.join(" ")}`}
+        class:active={selectedId === getDateUID(date, 'day')}
+        class:adjacent-month={!date.isSame(displayedMonth, 'month')}
+        class:today={date.isSame(today, 'day')}
+        onclick={onClick && ((e) => onClick(date, isMetaPressed(e)))}
+        oncontextmenu={onContextMenu && ((e) => onContextMenu(date, e))}
+        onpointerover={onHover &&
+          ((e) => onHover(date, e.target, isMetaPressed(e)))}
+        {...metadata.dataAttributes || {}}
+      >
+        {date.format("D")}
+        <div class="dot-container">
+          {#each metadata.dots as dot}
+            <Dot {...dot} />
+          {/each}
+        </div>
       </div>
-    </div>
+    {/snippet}
   </MetadataResolver>
 </td>
 

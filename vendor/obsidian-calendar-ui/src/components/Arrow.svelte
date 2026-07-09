@@ -1,7 +1,13 @@
 <script lang="ts">
-  export let onClick: () => void;
-  export let tooltip: string;
-  export let direction: "left" | "right";
+  let {
+    onClick,
+    tooltip,
+    direction,
+  }: {
+    onClick: () => void;
+    tooltip: string;
+    direction: "left" | "right";
+  } = $props();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let isMobile = (window.app as any).isMobile;
@@ -10,10 +16,10 @@
 <button
   type="button"
   class="arrow"
-  class:is-mobile="{isMobile}"
-  class:right="{direction === 'right'}"
-  on:click="{onClick}"
-  aria-label="{tooltip}"
+  class:is-mobile={isMobile}
+  class:right={direction === 'right'}
+  onclick={onClick}
+  aria-label={tooltip}
 >
   <svg
     focusable="false"
