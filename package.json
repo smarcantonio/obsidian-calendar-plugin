@@ -12,7 +12,7 @@
     "build:vendor-ui": "rollup -c vendor/obsidian-calendar-ui/rollup.config.cjs",
     "lint": "svelte-check && eslint . --ext .ts",
     "build": "npm run build:vendor-ui && npm run lint && rollup -c rollup.config.mjs",
-    "lockfile:check-no-nexus": "node -e \"const fs=require('fs');const lock=fs.readFileSync('package-lock.json','utf8');if(/nexus-repository/i.test(lock)){console.error('package-lock.json contains Nexus URLs. Regenerate lockfile with repo .npmrc settings.');process.exit(1)}\"",
+    "lockfile:check-no-nexus": "node ./scripts/check-lockfile-no-nexus.mjs",
     "test": "jest --passWithNoTests",
     "test:watch": "npm test -- --watch"
   },
