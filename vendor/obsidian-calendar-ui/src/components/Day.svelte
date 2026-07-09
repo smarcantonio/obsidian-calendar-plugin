@@ -1,5 +1,3 @@
-<svelte:options immutable />
-
 <script lang="ts">
   import type { Moment } from "moment";
   import { getDateUID } from "obsidian-daily-notes-interface";
@@ -9,34 +7,42 @@
   import type { IDayMetadata } from "../types";
   import { isMetaPressed } from "../utils";
 
-  // Properties
-  export let date: Moment;
-  export let metadata: Promise<IDayMetadata> | null;
-  export let onHover: (
-    date: Moment,
-    targetEl: EventTarget,
-    isMetaPressed: boolean
-  ) => boolean;
-  export let onClick: (date: Moment, isMetaPressed: boolean) => boolean;
-  export let onContextMenu: (date: Moment, event: MouseEvent) => boolean;
-
-  // Global state
-  export let today: Moment;
-  export let displayedMonth: Moment = null;
-  export let selectedId: string = null;
+  let {
+    date,
+    metadata,
+    onHover,
+    onClick,
+    onContextMenu,
+    today,
+    displayedMonth = null,
+    selectedId = null,
+  }: {
+    date: Moment;
+    metadata: Promise<IDayMetadata> | null;
+    onHover?: (
+      date: Moment,
+      targetEl: EventTarget,
+      isMetaPressed: boolean
+    ) => boolean;
+    onClick?: (date: Moment, isMetaPressed: boolean) => boolean;
+    onContextMenu?: (date: Moment, event: MouseEvent) => boolean;
+    today: Moment;
+    displayedMonth?: Moment | null;
+    selectedId?: string | null;
+  } = $props();
 </script>
 
 <td>
-  <MetadataResolver metadata="{metadata}" let:metadata>
+  <MetadataResolver {metadata} let:metadata>
     <div
-      class="{`day ${metadata.classes.join(' ')}`}"
-      class:active="{selectedId === getDateUID(date, 'day')}"
-      class:adjacent-month="{!date.isSame(displayedMonth, 'month')}"
-      class:today="{date.isSame(today, 'day')}"
-      on:click="{onClick && ((e) => onClick(date, isMetaPressed(e)))}"
-      on:contextmenu="{onContextMenu && ((e) => onContextMenu(date, e))}"
-      on:pointerover="{onHover &&
-        ((e) => onHover(date, e.target, isMetaPressed(e)))}"
+      class={`day ${metadata.classes.join(" ")}`}
+      class:active={selectedId === getDateUID(date, 'day')}
+      class:adjacent-month={!date.isSame(displayedMonth, 'month')}
+      class:today={date.isSame(today, 'day')}
+      onclick={onClick && ((e) => onClick(date, isMetaPressed(e)))}
+      oncontextmenu={onContextMenu && ((e) => onContextMenu(date, e))}
+      onpointerover={onHover &&
+        ((e) => onHover(date, e.target, isMetaPressed(e)))}
       {...metadata.dataAttributes || {}}
     >
       {date.format("D")}

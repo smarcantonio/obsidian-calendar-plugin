@@ -40,11 +40,6 @@ function is_promise(value) {
 	return typeof value?.then === 'function';
 }
 
-/** @param {Function} fn */
-function run(fn) {
-	return fn();
-}
-
 /** @param {Array<() => void>} arr */
 function run_all(arr) {
 	for (var i = 0; i < arr.length; i++) {
@@ -189,38 +184,6 @@ function async_derived_orphan() {
 function each_key_duplicate(a, b, value) {
 	{
 		throw new Error(`https://svelte.dev/e/each_key_duplicate`);
-	}
-}
-
-/**
- * `%rune%` cannot be used inside an effect cleanup function
- * @param {string} rune
- * @returns {never}
- */
-function effect_in_teardown(rune) {
-	{
-		throw new Error(`https://svelte.dev/e/effect_in_teardown`);
-	}
-}
-
-/**
- * Effect cannot be created inside a `$derived` value that was not itself created inside an effect
- * @returns {never}
- */
-function effect_in_unowned_derived() {
-	{
-		throw new Error(`https://svelte.dev/e/effect_in_unowned_derived`);
-	}
-}
-
-/**
- * `%rune%` can only be used inside an effect (e.g. during component initialisation)
- * @param {string} rune
- * @returns {never}
- */
-function effect_orphan(rune) {
-	{
-		throw new Error(`https://svelte.dev/e/effect_orphan`);
 	}
 }
 
@@ -3489,23 +3452,6 @@ function without_reactive_context(fn) {
 /** @import { Blocker, ComponentContext, ComponentContextLegacy, Derived, Effect, TemplateNode, TransitionManager } from '#client' */
 
 /**
- * @param {'$effect' | '$effect.pre' | '$inspect'} rune
- */
-function validate_effect(rune) {
-	if (active_effect === null) {
-		if (active_reaction === null) {
-			effect_orphan();
-		}
-
-		effect_in_unowned_derived();
-	}
-
-	if (is_destroying_effect) {
-		effect_in_teardown();
-	}
-}
-
-/**
  * @param {Effect} effect
  * @param {Effect} parent_effect
  */
@@ -3628,46 +3574,10 @@ function teardown(fn) {
 }
 
 /**
- * Internal representation of `$effect(...)`
- * @param {() => void | (() => void)} fn
- */
-function user_effect(fn) {
-	validate_effect();
-
-	// Non-nested `$effect(...)` in a component should be deferred
-	// until the component is mounted
-	var flags = /** @type {Effect} */ (active_effect).f;
-	var defer =
-		!active_reaction &&
-		(flags & BRANCH_EFFECT) !== 0 &&
-		component_context !== null &&
-		!component_context.i;
-
-	if (defer) {
-		// Top-level `$effect(...)` in an unmounted component — defer until mount
-		var context = /** @type {ComponentContext} */ (component_context);
-		(context.e ??= []).push(fn);
-	} else {
-		// Everything else — create immediately
-		return create_user_effect(fn);
-	}
-}
-
-/**
  * @param {() => void | (() => void)} fn
  */
 function create_user_effect(fn) {
 	return create_effect(EFFECT | USER_EFFECT, fn);
-}
-
-/**
- * Internal representation of `$effect.pre(...)`
- * @param {() => void | (() => void)} fn
- * @returns {Effect}
- */
-function user_pre_effect(fn) {
-	validate_effect();
-	return create_effect(RENDER_EFFECT | USER_EFFECT, fn);
 }
 
 /**
@@ -3700,68 +3610,6 @@ function component_root(fn) {
  */
 function effect(fn) {
 	return create_effect(EFFECT, fn);
-}
-
-/**
- * Internal representation of `$: ..`
- * @param {() => any} deps
- * @param {() => void | (() => void)} fn
- */
-function legacy_pre_effect(deps, fn) {
-	var context = /** @type {ComponentContextLegacy} */ (component_context);
-
-	/** @type {{ effect: null | Effect, ran: boolean, deps: () => any }} */
-	var token = { effect: null, ran: false, deps };
-
-	context.l.$.push(token);
-
-	token.effect = render_effect(() => {
-		deps();
-
-		// If this legacy pre effect has already run before the end of the reset, then
-		// bail out to emulate the same behavior.
-		if (token.ran) return;
-
-		token.ran = true;
-
-		var effect = /** @type {Effect} */ (active_effect);
-
-		// here, we lie: by setting `active_effect` to be the parent branch, any writes
-		// that happen inside `fn` will _not_ cause an unnecessary reschedule, because
-		// the affected effects will be children of `active_effect`. this is safe
-		// because these effects are known to run in the correct order
-		try {
-			set_active_effect(effect.parent);
-			untrack(fn);
-		} finally {
-			set_active_effect(effect);
-		}
-	});
-}
-
-function legacy_pre_effect_reset() {
-	var context = /** @type {ComponentContextLegacy} */ (component_context);
-
-	render_effect(() => {
-		// Run dirty `$:` statements
-		for (var token of context.l.$) {
-			token.deps();
-
-			var effect = token.effect;
-
-			// If the effect is CLEAN, then make it MAYBE_DIRTY. This ensures we traverse through
-			// the effects dependencies and correctly ensure each dependency is up-to-date.
-			if ((effect.f & CLEAN) !== 0 && effect.deps !== null) {
-				set_signal_status(effect, MAYBE_DIRTY);
-			}
-
-			if (is_dirty(effect)) {
-				update_effect(effect);
-			}
-
-			token.ran = false;
-		}
-	});
 }
 
 /**
@@ -4705,80 +4553,6 @@ function untrack(fn) {
 		return fn();
 	} finally {
 		untracking = previous_untracking;
-	}
-}
-
-/**
- * Possibly traverse an object and read all its properties so that they're all reactive in case this is `$state`.
- * Does only check first level of an object for performance reasons (heuristic should be good for 99% of all cases).
- * @param {any} value
- * @returns {void}
- */
-function deep_read_state(value) {
-	if (typeof value !== 'object' || !value || value instanceof EventTarget) {
-		return;
-	}
-
-	if (STATE_SYMBOL in value) {
-		deep_read(value);
-	} else if (!Array.isArray(value)) {
-		for (let key in value) {
-			const prop = value[key];
-			if (typeof prop === 'object' && prop && STATE_SYMBOL in prop) {
-				deep_read(prop);
-			}
-		}
-	}
-}
-
-/**
- * Deeply traverse an object and read all its properties
- * so that they're all reactive in case this is `$state`
- * @param {any} value
- * @param {Set<any>} visited
- * @returns {void}
- */
-function deep_read(value, visited = new Set()) {
-	if (
-		typeof value === 'object' &&
-		value !== null &&
-		// We don't want to traverse DOM elements
-		!(value instanceof EventTarget) &&
-		!visited.has(value)
-	) {
-		visited.add(value);
-		// When working with a possible SvelteDate, this
-		// will ensure we capture changes to it.
-		if (value instanceof Date) {
-			value.getTime();
-		}
-		for (let key in value) {
-			try {
-				deep_read(value[key], visited);
-			} catch (e) {
-				// continue
-			}
-		}
-		const proto = get_prototype_of(value);
-		if (
-			proto !== Object.prototype &&
-			proto !== Array.prototype &&
-			proto !== Map.prototype &&
-			proto !== Set.prototype &&
-			proto !== Date.prototype
-		) {
-			const descriptors = get_descriptors(proto);
-			for (let key in descriptors) {
-				const get = descriptors[key].get;
-				if (get) {
-					try {
-						get.call(value);
-					} catch (e) {
-						// continue
-					}
-				}
-			}
-		}
 	}
 }
 
@@ -7299,84 +7073,6 @@ function get_setters(element) {
 	return setters;
 }
 
-/** @import { ComponentContextLegacy } from '#client' */
-
-/**
- * Legacy-mode only: Call `onMount` callbacks and set up `beforeUpdate`/`afterUpdate` effects
- * @param {boolean} [immutable]
- */
-function init(immutable = false) {
-	const context = /** @type {ComponentContextLegacy} */ (component_context);
-
-	const callbacks = context.l.u;
-	if (!callbacks) return;
-
-	let props = () => deep_read_state(context.s);
-
-	if (immutable) {
-		let version = 0;
-		let prev = /** @type {Record<string, any>} */ ({});
-
-		// In legacy immutable mode, before/afterUpdate only fire if the object identity of a prop changes
-		const d = derived(() => {
-			let changed = false;
-			const props = context.s;
-			for (const key in props) {
-				if (props[key] !== prev[key]) {
-					prev[key] = props[key];
-					changed = true;
-				}
-			}
-			if (changed) version++;
-			return version;
-		});
-
-		props = () => get(d);
-	}
-
-	// beforeUpdate
-	if (callbacks.b.length) {
-		user_pre_effect(() => {
-			observe_all(context, props);
-			run_all(callbacks.b);
-		});
-	}
-
-	// onMount (must run before afterUpdate)
-	user_effect(() => {
-		const fns = untrack(() => callbacks.m.map(run));
-		return () => {
-			for (const fn of fns) {
-				if (typeof fn === 'function') {
-					fn();
-				}
-			}
-		};
-	});
-
-	// afterUpdate
-	if (callbacks.a.length) {
-		user_effect(() => {
-			observe_all(context, props);
-			run_all(callbacks.a);
-		});
-	}
-}
-
-/**
- * Invoke the getter of all signals associated with a component
- * so they can be registered to the effect this function is called in.
- * @param {ComponentContextLegacy} context
- * @param {(() => void)} props
- */
-function observe_all(context, props) {
-	if (context.l.s) {
-		for (const signal of context.l.s) get(signal);
-	}
-
-	props();
-}
-
 /** @import { Derived, Effect, Source } from './types.js' */
 
 /**
@@ -7637,8 +7333,6 @@ if (typeof window !== 'undefined') {
 	// @ts-expect-error
 	((window.__svelte ??= {}).v ??= new Set()).add(PUBLIC_VERSION);
 }
-
-enable_legacy_mode_flag();
 
 var main = {};
 
@@ -8129,6 +7823,8 @@ function requireMain () {
 
 var mainExports = requireMain();
 
+enable_legacy_mode_flag();
+
 var root$5 = from_svg(`<svg viewBox="0 0 6 6" xmlns="http://www.w3.org/2000/svg"><circle cx="3" cy="3" r="2"></circle></svg>`);
 
 const $$css$5 = {
@@ -8263,55 +7959,41 @@ const $$css$4 = {
 };
 
 function Day($$anchor, $$props) {
-	push($$props, false);
+	push($$props, true);
 	append_styles$1($$anchor, $$css$4);
 
-	// Properties
-	let date = prop($$props, 'date', 9);
-
-	let metadata = prop($$props, 'metadata', 9);
-	let onHover = prop($$props, 'onHover', 9);
-	let onClick = prop($$props, 'onClick', 9);
-	let onContextMenu = prop($$props, 'onContextMenu', 9);
-
-	// Global state
-	let today = prop($$props, 'today', 9);
-
-	let displayedMonth = prop($$props, 'displayedMonth', 9, null);
-	let selectedId = prop($$props, 'selectedId', 9, null);
-
-	init(true);
+	let displayedMonth = prop($$props, 'displayedMonth', 3, null),
+		selectedId = prop($$props, 'selectedId', 3, null);
 
 	var td = root_1$2();
 	var node = child(td);
 
 	MetadataResolver(node, {
 		get metadata() {
-			return metadata();
+			return $$props.metadata;
 		},
 		children: invalid_default_snippet,
 		$$slots: {
 			default: ($$anchor, $$slotProps) => {
-				const metadata = derived_safe_equal(() => $$slotProps.metadata);
+				const metadata = user_derived(() => $$slotProps.metadata);
 				var div = root$4();
 
 				attribute_effect(
 					div,
 					($0, $1) => ({
 						class: $0,
+						onclick: $$props.onClick && ((e) => $$props.onClick($$props.date, isMetaPressed(e))),
+						oncontextmenu: $$props.onContextMenu && ((e) => $$props.onContextMenu($$props.date, e)),
+						onpointerover: $$props.onHover && ((e) => $$props.onHover($$props.date, e.target, isMetaPressed(e))),
 						...get(metadata).dataAttributes || {},
 						[CLASS]: $1
 					}),
 					[
-						() => (
-							deep_read_state(get(metadata)),
-							untrack(() => `day ${get(metadata).classes.join(' ')}`)
-						),
-
+						() => `day ${get(metadata).classes.join(" ")}`,
 						() => ({
-							active: selectedId() === mainExports.getDateUID(date(), 'day'),
-							'adjacent-month': !date().isSame(displayedMonth(), 'month'),
-							today: date().isSame(today(), 'day')
+							active: selectedId() === mainExports.getDateUID($$props.date, 'day'),
+							'adjacent-month': !$$props.date.isSame(displayedMonth(), 'month'),
+							today: $$props.date.isSame($$props.today, 'day')
 						})
 					],
 					void 0,
@@ -8322,38 +8004,10 @@ function Day($$anchor, $$props) {
 				var text = child(div);
 				var div_1 = sibling(text);
 
-				each(
-					div_1,
-					5,
-					() => (
-						deep_read_state(get(metadata)),
-						untrack(() => get(metadata).dots)
-					),
-					index,
-					($$anchor, dot) => {
-						Dot($$anchor, spread_props(() => get(dot)));
-					}
-				);
-
-				template_effect(($0) => set_text(text, `${$0 ?? ''} `), [
-					() => (
-						deep_read_state(date()),
-						untrack(() => date().format("D"))
-					)
-				]);
-
-				event('click', div, function (...$$args) {
-					(onClick() && ((e) => onClick()(date(), isMetaPressed(e))))?.apply(this, $$args);
+				each(div_1, 21, () => get(metadata).dots, index, ($$anchor, dot) => {
+					Dot($$anchor, spread_props(() => get(dot)));
 				});
-
-				event('contextmenu', div, function (...$$args) {
-					(onContextMenu() && ((e) => onContextMenu()(date(), e)))?.apply(this, $$args);
-				});
-
-				event('pointerover', div, function (...$$args) {
-					(onHover() && ((e) => onHover()(date(), e.target, isMetaPressed(e))))?.apply(this, $$args);
-				});
-
+				template_effect(($0) => set_text(text, `${$0 ?? ''} `), [() => $$props.date.format("D")]);
 				append($$anchor, div);
 			}
 		}
@@ -8485,86 +8139,52 @@ const $$css$1 = {
 };
 
 function WeekNum($$anchor, $$props) {
-	push($$props, false);
+	push($$props, true);
 	append_styles$1($$anchor, $$css$1);
 
-	// Properties
-	let weekNum = prop($$props, 'weekNum', 9);
-
-	let days = prop($$props, 'days', 9);
-	let metadata = prop($$props, 'metadata', 9);
-
-	// Event handlers
-	let onHover = prop($$props, 'onHover', 9);
-
-	let onClick = prop($$props, 'onClick', 9);
-	let onContextMenu = prop($$props, 'onContextMenu', 9);
-
-	// Global state;
-	let selectedId = prop($$props, 'selectedId', 9, null);
-
-	let startOfWeek = mutable_source(void 0, true);
-
-	legacy_pre_effect(() => (deep_read_state(days())), () => {
-		set(startOfWeek, getStartOfWeek(days()));
-	});
-
-	legacy_pre_effect_reset();
-	init(true);
-
+	let selectedId = prop($$props, 'selectedId', 3, null);
+	const startOfWeek = user_derived(() => getStartOfWeek($$props.days));
 	var td = root_1$1();
 	var node = child(td);
 
 	MetadataResolver(node, {
 		get metadata() {
-			return metadata();
+			return $$props.metadata;
 		},
 		children: invalid_default_snippet,
 		$$slots: {
 			default: ($$anchor, $$slotProps) => {
-				const metadata = derived_safe_equal(() => $$slotProps.metadata);
+				const metadata = user_derived(() => $$slotProps.metadata);
 				var button = root$1();
 				let classes;
 				var text = child(button);
 				var div = sibling(text);
 
-				each(
-					div,
-					5,
-					() => (
-						deep_read_state(get(metadata)),
-						untrack(() => get(metadata).dots)
-					),
-					index,
-					($$anchor, dot) => {
-						Dot($$anchor, spread_props(() => get(dot)));
-					}
-				);
+				each(div, 21, () => get(metadata).dots, index, ($$anchor, dot) => {
+					Dot($$anchor, spread_props(() => get(dot)));
+				});
 
 				template_effect(
 					($0, $1) => {
 						classes = set_class(button, 1, $0, 'svelte-131chnd', classes, $1);
-						set_text(text, `${weekNum() ?? ''} `);
+						set_text(text, `${$$props.weekNum ?? ''} `);
 					},
 					[
-						() => (
-							deep_read_state(get(metadata)),
-							untrack(() => `week-num ${get(metadata).classes.join(' ')}`)
-						),
-						() => ({ active: selectedId() === mainExports.getDateUID(days()[0], 'week') })
+						() => `week-num ${get(metadata).classes.join(" ")}`,
+						() => ({ active: selectedId() === mainExports.getDateUID($$props.days[0], 'week') })
 					]
 				);
 
-				event('click', button, function (...$$args) {
-					(onClick() && ((e) => onClick()(get(startOfWeek), isMetaPressed(e))))?.apply(this, $$args);
+				delegated('click', button, function (...$$args) {
+					($$props.onClick && ((e) => $$props.onClick(get(startOfWeek), isMetaPressed(e))))?.apply(this, $$args);
 				});
 
-				event('contextmenu', button, function (...$$args) {
-					(onContextMenu() && ((e) => onContextMenu()(days()[0], e)))?.apply(this, $$args);
+				delegated('contextmenu', button, function (...$$args) {
+					($$props.onContextMenu && ((e) => $$props.onContextMenu($$props.days[0], e)))?.apply(this, $$args);
 				});
 
-				event('pointerover', button, function (...$$args) {
-					(onHover() && ((e) => onHover()(get(startOfWeek), e.target, isMetaPressed(e))))?.apply(this, $$args);
+				delegated('pointerover', button, function (...$$args) {
+					($$props.onHover && ((e) => $$props.onHover(get(startOfWeek), e.target, isMetaPressed(e))))?.apply(this, $$args);
 				});
 
 				append($$anchor, button);
@@ -8574,6 +8194,8 @@ function WeekNum($$anchor, $$props) {
 	append($$anchor, td);
 	pop();
 }
+
+delegate(['click', 'contextmenu', 'pointerover']);
 
 async function metadataReducer(promisedMetadata) {
     const initialMeta = {

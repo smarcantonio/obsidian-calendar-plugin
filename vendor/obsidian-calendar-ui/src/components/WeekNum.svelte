@@ -1,5 +1,3 @@
-<svelte:options immutable />
-
 <script lang="ts">
   import type { Moment } from "moment";
   import { getDateUID } from "obsidian-daily-notes-interface";
@@ -9,37 +7,41 @@
   import type { IDayMetadata } from "../types";
   import { getStartOfWeek, isMetaPressed } from "../utils";
 
-  // Properties
-  export let weekNum: number;
-  export let days: Moment[];
-  export let metadata: Promise<IDayMetadata> | null;
+  let {
+    weekNum,
+    days,
+    metadata,
+    onHover,
+    onClick,
+    onContextMenu,
+    selectedId = null,
+  }: {
+    weekNum: number;
+    days: Moment[];
+    metadata: Promise<IDayMetadata> | null;
+    onHover?: (
+      date: Moment,
+      targetEl: EventTarget,
+      isMetaPressed: boolean
+    ) => boolean;
+    onClick?: (date: Moment, isMetaPressed: boolean) => boolean;
+    onContextMenu?: (date: Moment, event: MouseEvent) => boolean;
+    selectedId?: string | null;
+  } = $props();
 
-  // Event handlers
-  export let onHover: (
-    date: Moment,
-    targetEl: EventTarget,
-    isMetaPressed: boolean
-  ) => boolean;
-  export let onClick: (date: Moment, isMetaPressed: boolean) => boolean;
-  export let onContextMenu: (date: Moment, event: MouseEvent) => boolean;
-
-  // Global state;
-  export let selectedId: string = null;
-
-  let startOfWeek: Moment;
-  $: startOfWeek = getStartOfWeek(days);
+  const startOfWeek = $derived(getStartOfWeek(days));
 </script>
 
 <td>
-  <MetadataResolver metadata="{metadata}" let:metadata>
+  <MetadataResolver {metadata} let:metadata>
     <button
       type="button"
-      class="{`week-num ${metadata.classes.join(' ')}`}"
-      class:active="{selectedId === getDateUID(days[0], 'week')}"
-      on:click="{onClick && ((e) => onClick(startOfWeek, isMetaPressed(e)))}"
-      on:contextmenu="{onContextMenu && ((e) => onContextMenu(days[0], e))}"
-      on:pointerover="{onHover &&
-        ((e) => onHover(startOfWeek, e.target, isMetaPressed(e)))}"
+      class={`week-num ${metadata.classes.join(" ")}`}
+      class:active={selectedId === getDateUID(days[0], 'week')}
+      onclick={onClick && ((e) => onClick(startOfWeek, isMetaPressed(e)))}
+      oncontextmenu={onContextMenu && ((e) => onContextMenu(days[0], e))}
+      onpointerover={onHover &&
+        ((e) => onHover(startOfWeek, e.target, isMetaPressed(e)))}
     >
       {weekNum}
       <div class="dot-container">
