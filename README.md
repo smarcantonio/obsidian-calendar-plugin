@@ -70,6 +70,16 @@ If you use "Inspect Element" on the calendar, you will notice that the CSS class
 
 ## Development Notes
 
+### Node.js baseline
+
+- Minimum required Node.js version is 24 (`>=24 <26`).
+- The CI workflows enforce this using `NPM_CONFIG_ENGINE_STRICT=true`.
+
+### Standardized CI install command
+
+- Use `npm run ci:install` for reproducible installs in automation.
+- This wraps `npm ci --prefer-offline --no-fund` and is shared by CI and publish workflows.
+
 ### Local `obsidian-calendar-ui` fork
 
 This repository vendors a local fork at [vendor/obsidian-calendar-ui](vendor/obsidian-calendar-ui) and resolves it via `file:vendor/obsidian-calendar-ui` in [package.json](package.json).
