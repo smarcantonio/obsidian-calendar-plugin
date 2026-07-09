@@ -12,6 +12,8 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      NPM_CONFIG_ENGINE_STRICT: "true"
 
     steps:
       - uses: actions/checkout@v4
