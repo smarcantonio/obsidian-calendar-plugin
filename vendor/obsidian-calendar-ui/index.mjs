@@ -7297,26 +7297,6 @@ function get_setters(element) {
 	return setters;
 }
 
-/**
- * Makes an `export`ed (non-prop) variable available on the `$$props` object
- * so that consumers can do `bind:x` on the component.
- * @template V
- * @param {Record<string, unknown>} props
- * @param {string} prop
- * @param {V} value
- * @returns {void}
- */
-function bind_prop(props, prop, value) {
-	var desc = get_descriptor(props, prop);
-
-	if (desc && desc.set) {
-		props[prop] = value;
-		teardown(() => {
-			props[prop] = null;
-		});
-	}
-}
-
 /** @import { ComponentContextLegacy } from '#client' */
 
 /**
@@ -8632,35 +8612,18 @@ const $$css = {
 };
 
 function Calendar($$anchor, $$props) {
-	push($$props, false);
+	push($$props, true);
 	append_styles$1($$anchor, $$css);
 
-	// Localization
-	let localeData = prop($$props, 'localeData', 13);
+	let localeData = prop($$props, 'localeData', 7),
+		showWeekNums = prop($$props, 'showWeekNums', 7, false),
+		sources = prop($$props, 'sources', 19, () => []),
+		selectedId = prop($$props, 'selectedId', 7, null),
+		today = prop($$props, 'today', 23, () => window.moment()),
+		displayedMonth = prop($$props, 'displayedMonth', 23, today);
 
-	// Settings
-	let showWeekNums = prop($$props, 'showWeekNums', 13, false);
-
-	// Event Handlers
-	let onHoverDay = prop($$props, 'onHoverDay', 9);
-
-	let onHoverWeek = prop($$props, 'onHoverWeek', 9);
-	let onContextMenuDay = prop($$props, 'onContextMenuDay', 9);
-	let onContextMenuWeek = prop($$props, 'onContextMenuWeek', 9);
-	let onClickDay = prop($$props, 'onClickDay', 9);
-	let onClickWeek = prop($$props, 'onClickWeek', 9);
-
-	// External sources (All optional)
-	let sources = prop($$props, 'sources', 25, () => []);
-
-	let selectedId = prop($$props, 'selectedId', 13);
-
-	// Override-able local state
-	let today = prop($$props, 'today', 29, () => window.moment());
-
-	let displayedMonth = prop($$props, 'displayedMonth', 29, today);
-	let month = mutable_source(void 0, true);
-	let daysOfWeek = mutable_source(void 0, true);
+	const month = user_derived(() => getMonth(displayedMonth(), localeData()));
+	const daysOfWeek = user_derived(() => getDaysOfWeek(today(), localeData()));
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	let isMobile = window.app.isMobile;
@@ -8681,8 +8644,8 @@ function Calendar($$anchor, $$props) {
 	function goToToday() {
 		resetDisplayedMonth();
 
-		if (onClickDay()) {
-			onClickDay()(today().clone().startOf("day"), false);
+		if ($$props.onClickDay) {
+			$$props.onClickDay(today().clone().startOf("day"), false);
 		}
 	}
 
@@ -8708,28 +8671,6 @@ function Calendar($$anchor, $$props) {
 		}
 	}
 
-	legacy_pre_effect(
-		() => (
-			deep_read_state(displayedMonth()),
-			deep_read_state(localeData())
-		),
-		() => {
-			set(month, getMonth(displayedMonth(), localeData()));
-		}
-	);
-
-	legacy_pre_effect(
-		() => (
-			deep_read_state(today()),
-			deep_read_state(localeData())
-		),
-		() => {
-			set(daysOfWeek, getDaysOfWeek(today(), localeData()));
-		}
-	);
-
-	legacy_pre_effect_reset();
-
 	var $$exports = {
 		incrementDisplayedMonth,
 		decrementDisplayedMonth,
@@ -8737,8 +8678,6 @@ function Calendar($$anchor, $$props) {
 		goToToday,
 		syncExternalState
 	};
-
-	init(true);
 
 	var div = root_4();
 	let classes;
@@ -8780,7 +8719,7 @@ function Calendar($$anchor, $$props) {
 
 	var node_2 = sibling(node_1);
 
-	each(node_2, 1, () => (get(month), untrack(() => get(month)[1].days)), index, ($$anchor, date) => {
+	each(node_2, 17, () => get(month)[1].days, index, ($$anchor, date) => {
 		var col_1 = root();
 		let classes_1;
 
@@ -8806,7 +8745,7 @@ function Calendar($$anchor, $$props) {
 
 	var node_4 = sibling(node_3);
 
-	each(node_4, 1, () => get(daysOfWeek), index, ($$anchor, dayOfWeek) => {
+	each(node_4, 17, () => get(daysOfWeek), index, ($$anchor, dayOfWeek) => {
 		var th_1 = root_2();
 		var text = child(th_1);
 		template_effect(() => set_text(text, get(dayOfWeek)));
@@ -8815,20 +8754,14 @@ function Calendar($$anchor, $$props) {
 
 	var tbody = sibling(thead);
 
-	each(tbody, 5, () => get(month), (week) => week.weekNum, ($$anchor, week) => {
+	each(tbody, 21, () => get(month), (week) => week.weekNum, ($$anchor, week) => {
 		var tr_1 = root_3();
 		var node_5 = child(tr_1);
 
 		{
 			var consequent_2 = ($$anchor) => {
 				{
-					let $0 = derived_safe_equal(() => (
-						deep_read_state(getWeeklyMetadata),
-						deep_read_state(sources()),
-						get(week),
-						deep_read_state(today()),
-						untrack(() => getWeeklyMetadata(sources(), get(week).days[0], today()))
-					));
+					let $0 = user_derived(() => getWeeklyMetadata(sources(), get(week).days[0], today()));
 
 					WeekNum($$anchor, spread_props(() => get(week), {
 						get metadata() {
@@ -8836,15 +8769,15 @@ function Calendar($$anchor, $$props) {
 						},
 
 						get onClick() {
-							return onClickWeek();
+							return $$props.onClickWeek;
 						},
 
 						get onContextMenu() {
-							return onContextMenuWeek();
+							return $$props.onContextMenuWeek;
 						},
 
 						get onHover() {
-							return onHoverWeek();
+							return $$props.onHoverWeek;
 						},
 
 						get selectedId() {
@@ -8861,15 +8794,9 @@ function Calendar($$anchor, $$props) {
 
 		var node_6 = sibling(node_5);
 
-		each(node_6, 1, () => (get(week), untrack(() => get(week).days)), (day) => day.format(), ($$anchor, day) => {
+		each(node_6, 17, () => get(week).days, (day) => day.format(), ($$anchor, day) => {
 			{
-				let $0 = derived_safe_equal(() => (
-					deep_read_state(getDailyMetadata),
-					deep_read_state(sources()),
-					get(day),
-					deep_read_state(today()),
-					untrack(() => getDailyMetadata(sources(), get(day), today()))
-				));
+				let $0 = user_derived(() => getDailyMetadata(sources(), get(day), today()));
 
 				Day($$anchor, {
 					get date() {
@@ -8885,15 +8812,15 @@ function Calendar($$anchor, $$props) {
 					},
 
 					get onClick() {
-						return onClickDay();
+						return $$props.onClickDay;
 					},
 
 					get onContextMenu() {
-						return onContextMenuDay();
+						return $$props.onContextMenuDay;
 					},
 
 					get onHover() {
-						return onHoverDay();
+						return $$props.onHoverDay;
 					},
 
 					get metadata() {
@@ -8910,11 +8837,6 @@ function Calendar($$anchor, $$props) {
 	});
 	template_effect(() => classes = set_class(div, 1, 'container svelte-mn35kr', null, classes, { 'is-mobile': isMobile }));
 	append($$anchor, div);
-	bind_prop($$props, 'incrementDisplayedMonth', incrementDisplayedMonth);
-	bind_prop($$props, 'decrementDisplayedMonth', decrementDisplayedMonth);
-	bind_prop($$props, 'resetDisplayedMonth', resetDisplayedMonth);
-	bind_prop($$props, 'goToToday', goToToday);
-	bind_prop($$props, 'syncExternalState', syncExternalState);
 
 	return pop($$exports);
 }

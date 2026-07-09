@@ -1,5 +1,3 @@
-<svelte:options immutable />
-
 <script lang="ts">
   import type { Locale, Moment } from "moment";
 
@@ -10,44 +8,49 @@
   import type { ICalendarSource, IMonth } from "../types";
   import { getDaysOfWeek, getMonth, isWeekend } from "../utils";
 
-  // Localization
-  export let localeData: Locale;
+  type CalendarProps = {
+    localeData: Locale;
+    showWeekNums?: boolean;
+    onHoverDay?: (
+      date: Moment,
+      targetEl: EventTarget,
+      isMetaPressed: boolean
+    ) => boolean;
+    onHoverWeek?: (
+      date: Moment,
+      targetEl: EventTarget,
+      isMetaPressed: boolean
+    ) => boolean;
+    onContextMenuDay?: (date: Moment, event: MouseEvent) => boolean;
+    onContextMenuWeek?: (date: Moment, event: MouseEvent) => boolean;
+    onClickDay?: (date: Moment, isMetaPressed: boolean) => boolean;
+    onClickWeek?: (date: Moment, isMetaPressed: boolean) => boolean;
+    sources?: ICalendarSource[];
+    selectedId?: string | null;
+    today?: Moment;
+    displayedMonth?: Moment;
+  };
 
-  // Settings
-  export let showWeekNums: boolean = false;
+  let {
+    localeData,
+    showWeekNums = false,
+    onHoverDay,
+    onHoverWeek,
+    onContextMenuDay,
+    onContextMenuWeek,
+    onClickDay,
+    onClickWeek,
+    sources = [],
+    selectedId = null,
+    today = window.moment(),
+    displayedMonth = today,
+  }: CalendarProps = $props();
 
-  // Event Handlers
-  export let onHoverDay: (
-    date: Moment,
-    targetEl: EventTarget,
-    isMetaPressed: boolean
-  ) => boolean;
-  export let onHoverWeek: (
-    date: Moment,
-    targetEl: EventTarget,
-    isMetaPressed: boolean
-  ) => boolean;
-  export let onContextMenuDay: (date: Moment, event: MouseEvent) => boolean;
-  export let onContextMenuWeek: (date: Moment, event: MouseEvent) => boolean;
-  export let onClickDay: (date: Moment, isMetaPressed: boolean) => boolean;
-  export let onClickWeek: (date: Moment, isMetaPressed: boolean) => boolean;
-
-  // External sources (All optional)
-  export let sources: ICalendarSource[] = [];
-  export let selectedId: string;
-
-  // Override-able local state
-  export let today: Moment = window.moment();
-  export let displayedMonth = today;
-
-  let month: IMonth;
-  let daysOfWeek: string[];
+  const month = $derived(getMonth(displayedMonth, localeData) as IMonth);
+  const daysOfWeek = $derived(getDaysOfWeek(today, localeData) as string[]);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let isMobile = (window.app as any).isMobile;
-
-  $: month = getMonth(displayedMonth, localeData);
-  $: daysOfWeek = getDaysOfWeek(today, localeData);
 
   // Exports
   export function incrementDisplayedMonth() {
@@ -73,7 +76,7 @@
     today?: Moment;
     localeData?: Locale;
     showWeekNums?: boolean;
-    selectedId?: string;
+    selectedId?: string | null;
     displayedMonth?: Moment;
   }) {
     if (state.today !== undefined) {
@@ -94,15 +97,15 @@
   }
 </script>
 
-<div id="calendar-container" class="container" class:is-mobile="{isMobile}">
+<div id="calendar-container" class="container" class:is-mobile={isMobile}>
   <Nav
-    today="{today}"
-    displayedMonth="{displayedMonth}"
-    selectedId="{selectedId}"
-    incrementDisplayedMonth="{incrementDisplayedMonth}"
-    decrementDisplayedMonth="{decrementDisplayedMonth}"
-    resetDisplayedMonth="{resetDisplayedMonth}"
-    onClickToday="{goToToday}"
+    today={today}
+    displayedMonth={displayedMonth}
+    selectedId={selectedId}
+    incrementDisplayedMonth={incrementDisplayedMonth}
+    decrementDisplayedMonth={decrementDisplayedMonth}
+    resetDisplayedMonth={resetDisplayedMonth}
+    onClickToday={goToToday}
   />
   <table class="calendar">
     <colgroup>
@@ -110,7 +113,7 @@
         <col />
       {/if}
       {#each month[1].days as date}
-        <col class:weekend="{isWeekend(date)}" />
+        <col class:weekend={isWeekend(date)} />
       {/each}
     </colgroup>
     <thead>
@@ -129,23 +132,23 @@
           {#if showWeekNums}
             <WeekNum
               {...week}
-              metadata="{getWeeklyMetadata(sources, week.days[0], today)}"
-              onClick="{onClickWeek}"
-              onContextMenu="{onContextMenuWeek}"
-              onHover="{onHoverWeek}"
-              selectedId="{selectedId}"
+              metadata={getWeeklyMetadata(sources, week.days[0], today)}
+              onClick={onClickWeek}
+              onContextMenu={onContextMenuWeek}
+              onHover={onHoverWeek}
+              selectedId={selectedId}
             />
           {/if}
           {#each week.days as day (day.format())}
             <Day
-              date="{day}"
-              today="{today}"
-              displayedMonth="{displayedMonth}"
-              onClick="{onClickDay}"
-              onContextMenu="{onContextMenuDay}"
-              onHover="{onHoverDay}"
-              metadata="{getDailyMetadata(sources, day, today)}"
-              selectedId="{selectedId}"
+              date={day}
+              today={today}
+              displayedMonth={displayedMonth}
+              onClick={onClickDay}
+              onContextMenu={onContextMenuDay}
+              onHover={onHoverDay}
+              metadata={getDailyMetadata(sources, day, today)}
+              selectedId={selectedId}
             />
           {/each}
         </tr>
