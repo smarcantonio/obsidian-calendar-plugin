@@ -1,22 +1,23 @@
-const svelte = require("rollup-plugin-svelte");
-const resolve = require("@rollup/plugin-node-resolve");
-const commonjs = require("@rollup/plugin-commonjs");
-const typescript = require("@rollup/plugin-typescript");
-const autoPreprocess = require("svelte-preprocess");
-const path = require("path");
+import svelte from "rollup-plugin-svelte";
+import resolve from "@rollup/plugin-node-resolve";
+import commonjs from "@rollup/plugin-commonjs";
+import typescript from "@rollup/plugin-typescript";
+import autoPreprocess from "svelte-preprocess";
+import { fileURLToPath } from "url";
+import { dirname, join } from "path";
 
-const pkg = require("./package.json");
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
-module.exports = {
-  input: path.join(__dirname, "src/index.ts"),
+export default {
+  input: join(__dirname, "src/index.ts"),
   output: [
     {
-      file: path.join(__dirname, pkg.module),
+      file: join(__dirname, "index.mjs"),
       format: "es",
       name: "obsidian-calendar-ui",
     },
     {
-      file: path.join(__dirname, pkg.main),
+      file: join(__dirname, "index.js"),
       format: "cjs",
       name: "obsidian-calendar-ui",
     },
@@ -36,7 +37,7 @@ module.exports = {
       compilerOptions: {},
     }),
     typescript({
-      tsconfig: path.join(__dirname, "tsconfig.json"),
+      tsconfig: join(__dirname, "tsconfig.json"),
       exclude: [
         "**/src/__tests__/**",
         "**/src/testUtils/**",

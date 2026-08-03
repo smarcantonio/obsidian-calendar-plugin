@@ -1,0 +1,3 @@
+[install]
+# bun.lock is a text format and does not embed resolved registry URLs,
+# so no extra config is needed to keep Nexus URLs out of the lockfile.
