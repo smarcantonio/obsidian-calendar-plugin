@@ -146,10 +146,13 @@ export default class CalendarView extends ItemView {
 
     const getToday = () => window.moment();
     let today = getToday();
+    this.updateActiveFile();
+    const displayedMonth = this.getActiveFileDate() ?? today;
 
     try {
       this.calendar = mountCalendar(contentEl, {
         today,
+        displayedMonth,
         localeData: today.localeData(),
         showWeekNums: this.settings.showWeeklyNote,
         selectedId: get(activeFile),
@@ -294,38 +297,57 @@ export default class CalendarView extends ItemView {
     }
   }
 
-  public onFileOpen(_file: TFile): void {
+  public onFileOpen(file: TFile): void {
     if (this.app.workspace.layoutReady) {
-      this.updateActiveFile();
+      this.updateActiveFile(file);
     }
   }
 
-  private updateActiveFile(): void {
-    const { view } = this.app.workspace.activeLeaf;
-
-    let file = null;
-    if (view instanceof FileView) {
-      file = view.file;
+  private updateActiveFile(openedFile?: TFile): void {
+    let file = openedFile ?? null;
+    if (!file) {
+      const { view } = this.app.workspace.activeLeaf;
+      if (view instanceof FileView) {
+        file = view.file;
+      }
     }
     activeFile.setFile(file);
 
     if (this.calendar) {
-      this.refreshCalendar();
+      this.refreshCalendar(file);
     }
   }
 
-  private refreshCalendar(): void {
+  private refreshCalendar(file?: TFile | null): void {
     if (!this.calendar || !this.settings) {
       return;
     }
 
     const now = window.moment();
+    const displayedMonth = this.getActiveFileDate(file);
     this.calendar.syncExternalState({
       today: now,
       localeData: now.localeData(),
       showWeekNums: this.settings.showWeeklyNote,
       selectedId: get(activeFile),
+      ...(displayedMonth ? { displayedMonth } : {}),
     });
+  }
+
+  private getActiveFileDate(file?: TFile | null): Moment | null {
+    if (file !== undefined) {
+      return file
+        ? getDateFromFile(file, "day") || getDateFromFile(file, "week")
+        : null;
+    }
+
+    const { view } = this.app.workspace.activeLeaf;
+
+    if (!(view instanceof FileView)) {
+      return null;
+    }
+
+    return getDateFromFile(view.file, "day") || getDateFromFile(view.file, "week");
   }
 
   public revealActiveNote(): void {
